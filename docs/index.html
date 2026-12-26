@@ -337,12 +337,10 @@ main.hide{cursor:none}
 #remain{font:clamp(32px,min(6vw,9vh),90px) DateFace,serif;letter-spacing:.07em;color:#ffe4ac}
 #waiting h2{font:clamp(23px,4vh,44px) Poem,serif;letter-spacing:.08em;margin:0}
 #return{margin-top:1em}
-#replay{position:absolute;bottom:11%;left:50%;transform:translateX(-50%);font-size:clamp(15px,min(1.3vw,2.25vh),21px)}
 #notice{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);color:#fff7dc;background:#040d20db;padding:.6em 1em;border-radius:2em;text-align:center;white-space:nowrap;font-size:clamp(14px,min(1.3vw,2.2vh),20px)}
-#menu{position:absolute;top:3.6vh;left:3.5vw;font-size:clamp(14px,min(1.3vw,2.2vh),20px);padding:.55em 1em}
 #syncTag{color:#ffe2ae;white-space:nowrap}
 @media(max-width:670px){#bar{gap:.36em;padding-inline:10px}#stamp{font-size:12px}#bar button{width:2.4em}#syncTag{font-size:12px}#notice{white-space:normal;width:88%}}
-@media(max-height:505px){#bar{padding-bottom:3px}#waiting p{margin:.46em}#return{margin-top:.5em}#replay{bottom:5%}}
+@media(max-height:505px){#bar{padding-bottom:3px}#waiting p{margin:.46em}#return{margin-top:.5em}}
 
 :root{color-scheme:dark;--gold:#ffdcaa;--veil:rgba(13,17,36,.56);--line:rgba(255,222,180,.35)}
 button{backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
@@ -365,9 +363,6 @@ button.ghost{border:0;background:transparent;backdrop-filter:none;text-shadow:0 
 #syncInfo{font-size:clamp(13px,1.8vh,18px);opacity:.84}
 #return{pointer-events:auto;margin-top:1.5vh}
 #wishText{color:#ffdda7;font:clamp(15px,2.62vh,24px) Poem,serif;letter-spacing:.11em;text-shadow:0 1px 5px #040613}
-#endActions{position:absolute;bottom:6.2%;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(9px,1.1vw,28px);font-size:clamp(14px,min(1.3vw,2.24vh),24px)}
-#endActions button{min-width:auto;padding-inline:1.52em}
-#endActions #replay{position:static;transform:none;font-size:inherit}
 #endSeal{position:absolute;top:5%;left:50%;transform:translateX(-50%);font:clamp(12px,min(2.4vh,3vw),20px) Poem,serif;color:#ffdaa1;text-shadow:0 0 14px #ad663d;letter-spacing:.14em;white-space:nowrap}
 #notice{z-index:6;pointer-events:none;bottom:19%;background:#131329ef;border:1px solid #ffdda933}
 dialog{width:min(92vw,564px);padding:0;border:1px solid #e6c4a34f;border-radius:25px;background:radial-gradient(ellipse at 14% 0,#47314977,transparent 56%),linear-gradient(160deg,#11182bf7,#0a1021fa);color:#fff4df;box-shadow:0 20px 100px #01020ac4;max-height:93vh;overflow-y:auto;overscroll-behavior:contain}
@@ -402,17 +397,13 @@ dialog[open]{position:fixed;inset:0;margin:auto;z-index:8}
  #heading{top:21%}h1{font-size:9.4vw;letter-spacing:.108em;margin-top:.47em}
  #inscription{font-size:min(3.4vw,2.39vh);margin-top:1em}
  #customize{bottom:8%}
- #endActions{flex-wrap:wrap;width:92%;left:4%;bottom:8%;gap:10px}
- #endActions button{padding-inline:1em}
- #endActions #save{min-width:65%;margin-inline:10%}
  #endSeal{top:16%}#remain{font-size:min(7.7vw,7.7vh)}
  #waitCenter{top:21%}#waitBase{bottom:10%}
 }
 @media(max-width:430px){#editor .row{gap:8px}#editor .dialogBody{padding:19px 15px}#editor label{font-size:13px}#editor input{padding-inline:8px}#editor h2{font-size:22px}}
 @media(max-height:505px){
  #heading{top:8%}#inscription{margin-top:.4em}#actions{bottom:13.3%}#customize{bottom:1.65%}
- #waitCenter{top:8%}#waitBase{bottom:4%}#waiting p{margin:.14em}#endActions{bottom:4%}
- #endActions button{min-height:38px}
+ #waitCenter{top:8%}#waitBase{bottom:4%}#waiting p{margin:.14em}
 }
 @media(max-height:430px) and (min-aspect-ratio:1/1){
  #editor{width:min(92vw,880px)}
@@ -434,20 +425,24 @@ dialog{background:radial-gradient(ellipse at 0 0,#2c5360a3,transparent 60%),line
 dialog h2{font:normal 24px/1.65 Poem,serif;letter-spacing:.09em;margin:.1em auto .44em}
 dialog p{font-size:14px;line-height:1.69;color:#d7d9dd;margin:8px 0 15px}
 button:disabled{opacity:.34;cursor:default}
-#echo{position:absolute;top:78%;left:50%;transform:translate(-50%,-50%);font:clamp(13px,2.15vh,20px) Poem,serif;color:#ffe2b1;letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 6px #060919,0 0 4px #0a1023;padding:.49em 1.14em;background:linear-gradient(110deg,#08102288,#101829bb,#08102288);box-shadow:0 1px 14px #02071955;backdrop-filter:blur(10px);border:1px solid #ffeda532}
+#replay{position:absolute;bottom:max(2.6vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:46px;min-width:120px;padding:.85em 1.35em;color:#ffe9c7b0;font:clamp(13px,min(1.1vw,1.8vh),18px) Poem,serif;letter-spacing:.16em;gap:.5em;white-space:nowrap;box-shadow:none;transition:color .25s}
+#replay svg{width:1.02em;height:1.02em}
+#replay:focus-visible,#replay:active{color:#fff2d5}
+@media(hover:hover){#replay:hover{color:#fff2d5}}
+.touchWave{pointer-events:none;position:fixed;inset:auto;z-index:5;transform:translate(-50%,-50%)}
+#film{touch-action:manipulation;-webkit-touch-callout:none}
 #egg{text-align:center}
+#egg #save{display:flex;margin:.5em auto 0;padding:.75em 1em;min-height:44px;color:#ffdfb0;font-size:14px}
+@media(max-height:490px){#egg #oneLight{height:12vh}#egg h2{margin:.55em auto}}
 #egg h2{margin:1em auto;font-size:clamp(17px,3.25vh,24px)}
 #oneLight{width:184px;height:150px;margin:auto;background:radial-gradient(circle,#fff8de 2%,#ffdd8ecc 3%,#ffc16c3d 13%,transparent 62%);animation:breathe 3s ease-in-out infinite alternate}
 @keyframes breathe{to{opacity:.58;transform:scale(.84)}}
 @media(max-width:600px){
  #extras button{padding-inline:.95em}
 }
-@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#echo{top:65%}#heading{top:18.2%}#endActions{bottom:9%}}
-@media(max-height:470px) and (min-aspect-ratio:1/1){#extras{bottom:0}#actions{bottom:12%}#echo{top:77%}#quality{bottom:1%}}
-@media(max-width:555px) and (min-aspect-ratio:1/1){#endActions button{padding-inline:.6em;font-size:13px}#endSeal{top:18%}}
-@media(max-height:370px) and (min-aspect-ratio:1/1){#echo{top:74%}}
-@media(max-aspect-ratio:1/1) and (max-height:530px){#echo{top:66%}#endActions{bottom:3%;gap:6px}#endActions button{font-size:13px}}
-@media(max-aspect-ratio:1/1) and (max-height:390px){#endActions #save{min-width:auto;margin:0}#endActions button{padding-inline:.48em;min-height:32px;font-size:12px}#endActions{width:100%;left:0}#echo{font-size:12px}}
+@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#heading{top:18.2%}}
+@media(max-height:470px) and (min-aspect-ratio:1/1){#extras{bottom:0}#actions{bottom:12%}#quality{bottom:1%}}
+@media(max-width:555px) and (min-aspect-ratio:1/1){#endSeal{top:18%}}
 </style>
 <body>
 <main>
@@ -472,7 +467,6 @@ button:disabled{opacity:.34;cursor:default}
 <p id="syncInfo"></p>
 <button id="return" class="pill">返回封面</button></div>
 </div>
-<button class="ghost" id="echo" hidden>轻触夜空，拾起一段时光</button>
 <div id="bar" hidden>
 <button id="home" aria-label="返回封面"><svg viewBox="0 0 24 24"><path d="M9 5 2 12l7 7M2 12h20"/></svg></button>
 <button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path stroke-width="3.6" id="playIcon" d="M7.5 5v14M16.5 5v14"/></svg></button>
@@ -480,12 +474,8 @@ button:disabled{opacity:.34;cursor:default}
 <input type="range" id="progress" min="0" max="1" value="0" step=".05" aria-label="播放进度">
 <span id="stamp">0:00</span>
 </div>
-<button id="menu" hidden>返回封面</button>
 <div id="endSeal" hidden>2027.01.01 00:00:00 · 零点见证</div>
-<div id="endActions" hidden>
-<button class="pill gold" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存 2027 光签</button>
-<button class="pill" id="sendGift">定制送给 TA</button>
-<button class="pill" id="replay"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.25 8.25 0 1 1 0 5"/></svg>再看一次</button></div>
+<button class="ghost" id="replay" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.25 8.25 0 1 1 0 5"/></svg>再看一次</button>
 <div id="notice" role="status" hidden></div>
 <div id="tools">
 <button class="round" id="sound" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8.6a5 5 0 0 1 0 6.8M19 5.6a9 9 0 0 1 0 12.8"/></svg></button>
@@ -494,7 +484,8 @@ button:disabled{opacity:.34;cursor:default}
 <dialog id="egg" aria-label="拾起时光"><div class="dialogBody">
 <div id="oneLight"></div>
 <h2>曾照亮过你的那些瞬间，<br>也会照亮以后的路。</h2>
-<button class="pill gold" id="eggClose">收好这束光</button></div></dialog>
+<button class="pill gold" id="eggClose">收好这束光</button>
+<button class="ghost" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存 2027 光签</button></div></dialog>
 <dialog id="editor" aria-labelledby="editTitle">
 <div class="dialogBody">
 <button id="close" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3 3 17"/></svg></button>
@@ -5064,7 +5055,7 @@ function giftURL(next) {
   if (next) for (let k of fields) if (next[k]) url.searchParams.set(k, next[k]);
   return url.href;
 }
-$('customize').onclick = $('sendGift').onclick = edit;
+$('customize').onclick = edit;
 $('close').onclick = () => dismiss(dialog);
 dialog.addEventListener('close', () => {
   dirty = true;
@@ -5244,11 +5235,18 @@ function clockBar() {
 }
 function controls() {
   $('quality').hidden = mode !== 'poster';
-  $('echo').hidden = mode !== 'end';
   $('cover').hidden = mode !== 'poster';
   $('waiting').hidden = mode !== 'waiting';
   $('bar').hidden = mode !== 'movie';
-  $('menu').hidden = $('endActions').hidden = mode !== 'end';
+  $('replay').hidden = mode !== 'end';
+  screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
+  if (mode === 'end') {
+    screenCanvas.setAttribute('role', 'button');
+    screenCanvas.setAttribute('aria-label', '长按画面或按回车打开彩蛋');
+  } else {
+    screenCanvas.removeAttribute('role');
+    screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
+  }
   $('endSeal').hidden = mode !== 'end' || !witness;
   $('pause').hidden = $('syncTag').hidden = true;
   if (mode === 'movie') $(synced ? 'syncTag' : 'pause').hidden = false;
@@ -5389,7 +5387,7 @@ $('sync').onclick = () => {
 };
 $('start').onclick = $('replay').onclick = () => play();
 $('pause').onclick = togglePlay;
-$('home').onclick = $('return').onclick = $('menu').onclick = home;
+$('home').onclick = $('return').onclick = home;
 $('sound').onclick = () => {
   music.muted = !music.muted;
   volume();
@@ -5419,14 +5417,7 @@ function fullIcon() {
 }
 document.addEventListener('fullscreenchange', fullIcon);
 document.addEventListener('webkitfullscreenchange', fullIcon);
-screenCanvas.onclick = (e) => {
-  if (
-    mode === 'end' &&
-    Math.abs(e.clientX - innerWidth * 0.5) < innerWidth * 0.36 &&
-    e.clientY > innerHeight * 0.17 &&
-    e.clientY < innerHeight * 0.81
-  )
-    openEgg();
+screenCanvas.onclick = () => {
   if (mode === 'movie') {
     if (main.classList.contains('hide')) reveal();
     else hide();
@@ -5473,7 +5464,8 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'end' && e.target === screenCanvas) openEgg();
+    else if (mode === 'poster' || mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -5797,9 +5789,8 @@ function makeCard(at, custom, witnessStamp, now = new Date()) {
 }
 let lastCardURL = null;
 function openEgg() {
-  popup($('egg'));
+  if (mode === 'end' && !document.querySelector('dialog[open]')) popup($('egg'));
 }
-$('echo').onclick = openEgg;
 $('eggClose').onclick = () => dismiss($('egg'));
 $('save').onclick = () => saveCard();
 function saveCard() {
@@ -5818,7 +5809,8 @@ function saveCard() {
       lastCardURL = URL.createObjectURL(blob);
       $('card').src = lastCardURL;
       $('cardLink').href = lastCardURL;
-      if (mode === 'end') {
+      if (mode === 'end' && $('egg').hasAttribute('open')) {
+        dismiss($('egg'));
         popup($('saveView'));
         $('cardLink').click();
       }
@@ -5830,5 +5822,143 @@ function saveCard() {
   }
 }
 $('done').onclick = () => dismiss($('saveView'));
+
+// The touch layer has its own clock. A paused film, the waiting room and an
+// exported card never need a scene redraw for the ripples to move or vanish.
+(() => {
+  const pool = [];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const moon = [164, 224, 248], amber = [255, 201, 120];
+  let pending = 0, hold;
+
+  function surface() {
+    const canvas = sheet(448, 448);
+    canvas.className = 'touchWave';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.hidden = true;
+    main.appendChild(canvas);
+    const g = canvas.getContext('2d');
+    g.translate(224, 224);
+    g.scale(2, 2);
+    g.lineCap = 'round';
+    return { canvas, g };
+  }
+
+  function draw(wave, u) {
+    const {g, phase, flat, colour, soft} = wave;
+    g.clearRect(-112, -112, 224, 224);
+    const fade = (1 - u) ** 1.55;
+    const spark = (1 - u) ** 6;
+    glow(g, 0, 0, 24 + 45 * u, colour, spark * 0.66, flat);
+    glow(g, 0, 0, 9 + 14 * u, ivory, spark * 0.95);
+    if (soft) return;
+
+    // Short broken highlights on the crests, with a darker trough underneath.
+    for (let i = 0; i < 3; i++) {
+      const age = u - 0.113 * i;
+      if (age < 0) continue;
+      const r = 4 + (1 - (1 - age) ** 2.4) * (96 - 9 * i);
+      const k = fade * (1 - i * 0.19) * (i ? S(0, 0.075, age) : 1);
+      const angle = phase + 0.61 * i + age * 0.54;
+      g.beginPath();
+      g.ellipse(0, 1, r, r * flat, 0, 0, TAU);
+      g.strokeStyle = tint([4, 14, 37], k * 0.55);
+      g.lineWidth = 2.9;
+      g.stroke();
+      g.beginPath();
+      g.ellipse(0, 0, r, r * flat, 0, 0, TAU);
+      g.strokeStyle = tint(colour, k * 0.67);
+      g.lineWidth = 1.35 - 0.76 * age;
+      g.stroke();
+      for (let j = 0; j < 4; j++) {
+        const a = angle + j * PI / 2;
+        g.beginPath();
+        g.ellipse(0, 0, r, r * flat, 0, a, a + 0.55 + 0.3 * cos(3 * a));
+        g.strokeStyle = tint(colour, k * 0.2);
+        g.lineWidth = 4.8;
+        g.stroke();
+        g.strokeStyle = tint(ivory, k * 0.96);
+        g.lineWidth = 1.55;
+        g.stroke();
+      }
+    }
+    for (let j = 0; j < 28; ++j) {
+      const a = phase + j * GOLD + u * 0.22;
+      const v = 0.5 + 0.5 * sin(j * 23.76);
+      const r = (21 + 79 * v) * (1 - (1 - u) ** 3);
+      const x = r * cos(a), y = r * flat * sin(a) - 9 * sin(PI * u) * (1 - v);
+      const shine = fade * (0.57 + 0.43 * sin(21 * u + j));
+      g.fillStyle = tint(j % 3 ? ivory : colour, shine);
+      g.beginPath();
+      g.arc(x, y, 0.65 + 1.1 * v, 0, TAU);
+      g.fill();
+    }
+  }
+
+  function animate(now) {
+    pending = 0;
+    for (const wave of pool) {
+      if (wave.canvas.hidden) continue;
+      const u = clamp((now - wave.start) / wave.life);
+      if (u >= 1) wave.canvas.hidden = true;
+      else {
+        draw(wave, u);
+        if (!pending) pending = requestAnimationFrame(animate);
+      }
+    }
+  }
+
+  function drop(x, y, small) {
+    const available = pool.findIndex(w => w.canvas.hidden);
+    const wave = available >= 0 ? pool.splice(available, 1)[0] :
+      pool.length < 6 ? surface() : pool.shift();
+    pool.push(wave);
+    const soft = motion.matches;
+    const overLake = (mode === 'end' || (mode === 'movie' && t >= TL.SURFACE.clear)) &&
+      y > innerHeight * 0.731;
+    const gold = mode === 'end' || (mode === 'movie' && t >= TL.COUNT_IN);
+    const size = min(378, max(182, min(innerWidth, innerHeight) * 0.335)) *
+      (soft ? 0.56 : small ? 0.6 : 1);
+    const {canvas} = wave;
+    canvas.style.width = canvas.style.height = size + 'px';
+    canvas.style.left = x + 'px';
+    canvas.style.top = y + 'px';
+    wave.phase = Math.random() * TAU;
+    wave.start = performance.now();
+    wave.life = soft ? 410 : small ? 715 : 1220;
+    wave.flat = small ? 0.9 : overLake ? 0.29 : 0.78;
+    wave.colour = gold ? amber : moon;
+    wave.soft = soft;
+    canvas.hidden = false;
+    draw(wave, 0);
+    if (!pending) pending = requestAnimationFrame(animate);
+  }
+
+  function cancelHold() {
+    if (hold) clearTimeout(hold.timer);
+    hold = null;
+  }
+  main.addEventListener('pointerdown', (e) => {
+    cancelHold();
+    if (e.button !== 0 || e.target.closest('dialog, input, select, textarea')) return;
+    const {clientX: x, clientY: y} = e;
+    drop(x, y, !!e.target.closest('button'));
+    if (mode !== 'end' || e.target !== screenCanvas || !e.isPrimary) return;
+    hold = {x, y, id: e.pointerId, timer: setTimeout(() => {
+      hold = null;
+      openEgg();
+    }, 780)};
+  }, {capture:true, passive:true});
+  window.addEventListener('pointermove', e => {
+    if (hold && hold.id === e.pointerId &&
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelHold();
+  }, {passive:true});
+  for (const event of ['pointerup', 'pointercancel', 'blur', 'resize'])
+    window.addEventListener(event, cancelHold);
+  document.addEventListener('visibilitychange', cancelHold);
+  screenCanvas.addEventListener('contextmenu', e => {
+    if (mode === 'end') e.preventDefault();
+  });
+})();
 
 </script></body></html>

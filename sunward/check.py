@@ -173,10 +173,42 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         if(TL.FIRE.night>TL.FIRE.formed+TL.FIRE.hold)throw Error('late sky transition');
         if (!['1','2','3','4','5','2026'].every(k=>glyphs.has(k)))throw Error('glyph');
     }""")
+    def tap_wave(x, y, touch=False):
+        (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+        assert page.evaluate('''([x,y])=>Array.from(document.querySelectorAll('.touchWave:not([hidden])'))
+            .some(c=>{const r=c.getBoundingClientRect();return Math.abs(r.left+r.width/2-x)<1 &&
+                Math.abs(r.top+r.height/2-y)<1 && c.getContext('2d').getImageData(224,224,1,1).data[3]>0})''',[x,y])
+
+    def clean_end():
+        assert set(page.locator('button:visible').evaluate_all('els=>els.map(e=>e.id)'))=={'sound','full','replay'}
+        assert page.locator('#replay').evaluate('''b=>b.offsetHeight>=44 &&
+            getComputedStyle(b).backgroundColor==='rgba(0, 0, 0, 0)' &&
+            getComputedStyle(b).borderTopWidth==='0px' ''')
+
+    tap_wave(230, 253)
+    page.click('#start')
+    page.wait_for_function("playing && mode==='movie'")
+    tap_wave(450, 185)
+    assert page.evaluate("playing && !main.classList.contains('hide')")
+    page.click('#pause')
+    page.evaluate('seek(18.1)')
+    tap_wave(496, 288)
+    page.wait_for_selector('.touchWave:not([hidden])',state='detached',timeout=5000)
+    assert page.evaluate('!playing && t===18.1')
     page.evaluate("end()")
-    page.click('#echo')
-    assert page.locator('#oneLight').is_visible()
-    page.click('#eggClose')
+    clean_end()
+    tap_wave(500, 244)
+    tap_wave(696, 456)
+    assert not page.locator('dialog[open]').count()
+    page.mouse.move(466, 203)
+    page.mouse.down()
+    page.mouse.move(510, 236)
+    page.wait_for_timeout(870)
+    page.mouse.up()
+    assert not page.locator('dialog[open]').count()
+    page.mouse.down()
+    page.wait_for_selector('#oneLight',timeout=5000)
+    page.mouse.up()
     page.evaluate('window.beforeExport=painting')
     with page.expect_download() as event:
         page.click('#save')
@@ -185,7 +217,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert single.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
     assert page.evaluate('painting===window.beforeExport')
     page.click('#done')
-    page.evaluate("home()")
+    clean_end()
+    page.click('#replay')
+    page.wait_for_function("mode==='movie' && playing && t<3")
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#customize')
     page.click('#customize')
     page.fill('#to','小满')
     page.fill('#msg','所愿皆成真。')
@@ -195,7 +231,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         page.click('#exportGift')
     event.value.save_as(export)
     page.close()
-    page = browser.new_page(viewport={'width':410,'height':830},accept_downloads=True)
+    page = browser.new_page(viewport={'width':410,'height':830},accept_downloads=True,has_touch=True)
     page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', observe)
@@ -207,13 +243,23 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.evaluate('()=>{window.delta=-60; Date.now=()=>zero+delta*1000}')
     page.click('#sync')
     page.wait_for_function("mode==='waiting'")
+    tap_wave(140, 408, touch=True)
+    assert page.evaluate('wishes.length===1')
     for seconds in [-22, -5, -1, 0, 19]:
         page.evaluate('value=>window.delta=value', seconds)
         page.wait_for_function('t===TL.ZERO+window.delta')
     assert page.evaluate("mode==='end'&&witness")
-    page.click('#echo')
-    assert page.locator('#oneLight').is_visible()
+    clean_end()
+    tap_wave(215, 374, touch=True)
+    assert not page.locator('dialog[open]').count()
+    page.focus('#film')
+    page.keyboard.press('Enter')
+    page.wait_for_selector('#oneLight')
     page.click('#eggClose')
+    clean_end()
+    page.focus('#film')
+    page.keyboard.press('Enter')
+    page.wait_for_selector('#oneLight')
     page.evaluate('window.beforeExport=painting')
     with page.expect_download() as event:
         page.click('#save')
@@ -225,4 +271,4 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert not requests, requests
     assert not errors, errors
     browser.close()
-    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, light and 1080 × 1920 cards')
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, touch ripples, quiet ending, long press, keyboard, light and 1080 × 1920 cards')

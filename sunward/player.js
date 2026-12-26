@@ -119,7 +119,7 @@ function giftURL(next) {
   if (next) for (let k of fields) if (next[k]) url.searchParams.set(k, next[k]);
   return url.href;
 }
-$('customize').onclick = $('sendGift').onclick = edit;
+$('customize').onclick = edit;
 $('close').onclick = () => dismiss(dialog);
 dialog.addEventListener('close', () => {
   dirty = true;
@@ -299,11 +299,18 @@ function clockBar() {
 }
 function controls() {
   $('quality').hidden = mode !== 'poster';
-  $('echo').hidden = mode !== 'end';
   $('cover').hidden = mode !== 'poster';
   $('waiting').hidden = mode !== 'waiting';
   $('bar').hidden = mode !== 'movie';
-  $('menu').hidden = $('endActions').hidden = mode !== 'end';
+  $('replay').hidden = mode !== 'end';
+  screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
+  if (mode === 'end') {
+    screenCanvas.setAttribute('role', 'button');
+    screenCanvas.setAttribute('aria-label', '长按画面或按回车打开彩蛋');
+  } else {
+    screenCanvas.removeAttribute('role');
+    screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
+  }
   $('endSeal').hidden = mode !== 'end' || !witness;
   $('pause').hidden = $('syncTag').hidden = true;
   if (mode === 'movie') $(synced ? 'syncTag' : 'pause').hidden = false;
@@ -444,7 +451,7 @@ $('sync').onclick = () => {
 };
 $('start').onclick = $('replay').onclick = () => play();
 $('pause').onclick = togglePlay;
-$('home').onclick = $('return').onclick = $('menu').onclick = home;
+$('home').onclick = $('return').onclick = home;
 $('sound').onclick = () => {
   music.muted = !music.muted;
   volume();
@@ -474,14 +481,7 @@ function fullIcon() {
 }
 document.addEventListener('fullscreenchange', fullIcon);
 document.addEventListener('webkitfullscreenchange', fullIcon);
-screenCanvas.onclick = (e) => {
-  if (
-    mode === 'end' &&
-    Math.abs(e.clientX - innerWidth * 0.5) < innerWidth * 0.36 &&
-    e.clientY > innerHeight * 0.17 &&
-    e.clientY < innerHeight * 0.81
-  )
-    openEgg();
+screenCanvas.onclick = () => {
   if (mode === 'movie') {
     if (main.classList.contains('hide')) reveal();
     else hide();
@@ -528,7 +528,8 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'end' && e.target === screenCanvas) openEgg();
+    else if (mode === 'poster' || mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -852,9 +853,8 @@ function makeCard(at, custom, witnessStamp, now = new Date()) {
 }
 let lastCardURL = null;
 function openEgg() {
-  popup($('egg'));
+  if (mode === 'end' && !document.querySelector('dialog[open]')) popup($('egg'));
 }
-$('echo').onclick = openEgg;
 $('eggClose').onclick = () => dismiss($('egg'));
 $('save').onclick = () => saveCard();
 function saveCard() {
@@ -873,7 +873,8 @@ function saveCard() {
       lastCardURL = URL.createObjectURL(blob);
       $('card').src = lastCardURL;
       $('cardLink').href = lastCardURL;
-      if (mode === 'end') {
+      if (mode === 'end' && $('egg').hasAttribute('open')) {
+        dismiss($('egg'));
         popup($('saveView'));
         $('cardLink').click();
       }
