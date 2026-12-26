@@ -384,16 +384,3 @@ function lake(w, t, bright, center, pulse) {
   }
   g.restore();
 }
-function seal(g, x, y, size, text = '拾年') {
-  g.save();
-  g.translate(x, y);
-  g.scale(size / 28, size / 28);
-  g.fillStyle = '#b03723';
-  g.fillRect(-15, -28, 30, 56);
-  g.strokeStyle = '#ffdb9b';
-  g.lineWidth = 0.9;
-  g.strokeRect(-13, -26, 26, 52);
-  spaced(g, text[0], 0, -11, 19, 0, 22, '#ffefd2');
-  spaced(g, text[1], 0, 11, 19, 0, 22, '#ffefd2');
-  g.restore();
-}

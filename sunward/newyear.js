@@ -170,7 +170,7 @@ function dusk(g, w, t) {
 }
 
 // Keep the loom fixed, shifting only the fine emulsion. Reuse both patterns
-// and the lens across playback, print and device rotation.
+// and the lens across playback and device rotation.
 let silk, lensMask, silkAspect;
 function finishSilk(g, w, t) {
   if (!silk) {

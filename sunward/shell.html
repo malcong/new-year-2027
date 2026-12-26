@@ -103,11 +103,6 @@ dialog[open]{position:fixed;inset:0;margin:auto;z-index:8}
 #editor #exportGift{width:100%;margin-top:6px;color:#ffdfa5;padding:9px 0;font-size:14px}
 #helpGift{font-size:13px;line-height:1.65;margin:8px 0 15px;color:#c0bdce}
 #editor #manual{font-size:13px;margin-top:8px}
-#saveView{width:min(91vw,52vh,450px);text-align:center;padding:14px}
-#saveView img{display:block;border-radius:13px;width:100%;max-height:72vh;object-fit:contain;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
-#saveView p{font-size:13px;margin:.95em auto;color:#e9d6c1}
-#saveView a{color:var(--gold)}
-#saveView button{font-size:14px;margin:.1em auto}
 @media(max-aspect-ratio:1/1){
  #heading{top:21%}h1{font-size:9.4vw;letter-spacing:.108em;margin-top:.47em}
  #inscription{font-size:min(3.4vw,2.39vh);margin-top:1em}
@@ -147,7 +142,6 @@ button:disabled{opacity:.34;cursor:default}
 .touchWave{pointer-events:none;position:fixed;inset:auto;z-index:5;transform:translate(-50%,-50%)}
 #film{touch-action:manipulation;-webkit-touch-callout:none}
 #egg{text-align:center}
-#egg #save{display:flex;margin:.5em auto 0;padding:.75em 1em;min-height:44px;color:#ffdfb0;font-size:14px}
 @media(max-height:490px){#egg #oneLight{height:12vh}#egg h2{margin:.55em auto}}
 #egg h2{margin:1em auto;font-size:clamp(17px,3.25vh,24px)}
 #oneLight{width:184px;height:150px;margin:auto;background:radial-gradient(circle,#fff8de 2%,#ffdd8ecc 3%,#ffc16c3d 13%,transparent 62%);animation:breathe 3s ease-in-out infinite alternate}
@@ -199,8 +193,7 @@ button:disabled{opacity:.34;cursor:default}
 <dialog id="egg" aria-label="拾起时光"><div class="dialogBody">
 <div id="oneLight"></div>
 <h2>曾照亮过你的那些瞬间，<br>也会照亮以后的路。</h2>
-<button class="pill gold" id="eggClose">收好这束光</button>
-<button class="ghost" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存 2027 光签</button></div></dialog>
+<button class="pill gold" id="eggClose">收好这束光</button></div></dialog>
 <dialog id="editor" aria-labelledby="editTitle">
 <div class="dialogBody">
 <button id="close" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3 3 17"/></svg></button>
@@ -222,9 +215,6 @@ button:disabled{opacity:.34;cursor:default}
 <input readonly aria-label="手动复制链接" id="manual" hidden>
 </div></div>
 </dialog>
-<dialog id="saveView" aria-label="2027 新年光签">
-<img id="card" alt="生成的 2027 新年光签"><p>若未自动保存，请长按图片或 <a id="cardLink" download="2027-新年光签.png">下载原图</a></p>
-<button id="done" class="pill">收好光签</button></dialog>
 </main>
 <audio id="score" preload="auto" src="data:audio/mpeg;base64,@score.mp3"></audio>
 <script id="giftData" type="application/json">null</script>

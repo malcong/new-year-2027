@@ -59,8 +59,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         const before=red(.55,.417);
         frame(TL.ZERO+.067);
         if (red(.55,.417)<before+40 || red(.07,.08)>60)throw Error('local gold flash');
-        const capture=(at,print=false)=>{
-            frame(at,false,0,true,print);
+        const capture=at=>{
+            frame(at,false,0,true);
             return screenCanvas.toDataURL('image/jpeg',.65);
         };
         const bridge=carryGold;
@@ -70,8 +70,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             carryGold=()=>{};
             if (embers===capture(at)) throw Error('no sparks between the year and greeting');
         } finally {carryGold=bridge}
-        if (capture(TL.DURATION)===capture(TL.DURATION,true))throw Error('missing New Year seal');
-        if (capture(11.68)===capture(11.68,true))throw Error('missing year-end seal');
+        const seal=dateSeal, january=capture(TL.DURATION), december=capture(11.68);
+        try {
+            dateSeal=()=>{};
+            if (january===capture(TL.DURATION))throw Error('missing New Year seal');
+            if (december===capture(11.68))throw Error('missing year-end seal');
+        } finally {dateSeal=seal}
         const lift=yearLights, launch=shoreFire;
         try {
             const stream=capture(10.68);
@@ -209,14 +213,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.mouse.down()
     page.wait_for_selector('#oneLight',timeout=5000)
     page.mouse.up()
-    page.evaluate('window.beforeExport=painting')
-    with page.expect_download() as event:
-        page.click('#save')
-    single = Path(tmp)/'night.png'
-    event.value.save_as(single)
-    assert single.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
-    assert page.evaluate('painting===window.beforeExport')
-    page.click('#done')
+    assert page.locator('#egg button').all_inner_texts()==['收好这束光']
+    page.click('#eggClose')
     clean_end()
     page.click('#replay')
     page.wait_for_function("mode==='movie' && playing && t<3")
@@ -257,18 +255,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.wait_for_selector('#oneLight')
     page.click('#eggClose')
     clean_end()
-    page.focus('#film')
-    page.keyboard.press('Enter')
-    page.wait_for_selector('#oneLight')
-    page.evaluate('window.beforeExport=painting')
-    with page.expect_download() as event:
-        page.click('#save')
-    result = Path(tmp) / 'witness.png'
-    event.value.save_as(result)
-    assert result.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
-    assert page.evaluate('painting===window.beforeExport')
-    page.click('#done')
+    assert page.locator('#endSeal').is_visible()
     assert not requests, requests
     assert not errors, errors
     browser.close()
-    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, touch ripples, quiet ending, long press, keyboard, light and 1080 × 1920 cards')
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, touch ripples, quiet ending, long press, keyboard, light and witness seal')

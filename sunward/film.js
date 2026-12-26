@@ -214,7 +214,7 @@ function midnightStar(g, w, dt) {
   g.restore();
 }
 
-function frame(t, cover = false, waitPull = 0, still = false, print = false) {
+function frame(t, cover = false, waitPull = 0, still = false) {
   const p = preTime(t),
     scene = t + TL.CUT - TL.LEAD,
     dt = t - TL.ZERO,
@@ -291,10 +291,8 @@ function frame(t, cover = false, waitPull = 0, still = false, print = false) {
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
   midnightStar(g, w, dt);
   finishSilk(g, w, t);
-  if (!print) {
-    yearEve(g, w, t);
-    newYearMark(g, w, dt);
-  }
+  yearEve(g, w, t);
+  newYearMark(g, w, dt);
   g.restore();
   if (!still) {
     lettering(t);

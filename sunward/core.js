@@ -52,7 +52,7 @@ let quality = 1,
   tier = 'auto',
   aspect = 1,
   scale = 1;
-function fit(printSize = 0) {
+function fit() {
   const budget = quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
   const ratio = min(
     devicePixelRatio || 1,
@@ -60,8 +60,8 @@ function fit(printSize = 0) {
     1920 / innerWidth,
     sqrt(budget / (innerWidth * innerHeight)),
   );
-  const width = printSize || max(8, Math.round(innerWidth * ratio));
-  const height = printSize || max(8, Math.round(innerHeight * ratio));
+  const width = max(8, Math.round(innerWidth * ratio));
+  const height = max(8, Math.round(innerHeight * ratio));
   if (screenCanvas.width !== width) screenCanvas.width = width;
   if (screenCanvas.height !== height) screenCanvas.height = height;
   aspect = screenCanvas.width / screenCanvas.height;
@@ -100,7 +100,7 @@ function glow(g, x, y, r, c, opacity, ratio = 1) {
   g.restore();
 }
 const $ = (id) => document.getElementById(id);
-let screenCanvas = $('film'),
+const screenCanvas = $('film'),
   view = screenCanvas.getContext('2d', { alpha: false });
 const { floor, ceil, abs, min, max, sqrt, pow, exp, sin, cos, PI } = Math,
   TAU = 2 * PI,

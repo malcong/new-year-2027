@@ -144,7 +144,7 @@ function carryGold(w, age) {
   }
 }
 
-// Date and seal are typeset separately from the exported print.
+// Pair the year-end and New Year date seals.
 function yearEve(g, w, t) {
   const reveal = gate(t, TL.PEN.old[3], 10.32, 12.71, 13.64);
   if (reveal) dateSeal(g, w, reveal, true);

@@ -288,7 +288,6 @@ const launchDate = new Date(zero - TL.ZERO * 1000);
 $('syncInfo').textContent =
   '按设备当地时间 ' + launchDate.toTimeString().slice(0, 8) + ' 起播，请停好车并保持页面在前台。';
 let endStart = 0,
-  endTime = TL.DURATION,
   witness = false,
   prevSync = null,
   crossed = false;
@@ -394,7 +393,6 @@ function togglePlay() {
 function end() {
   witness = synced && crossed;
   endStart = performance.now();
-  endTime = TL.DURATION;
   playing = false;
   synced = false;
   mode = 'end';
@@ -609,20 +607,13 @@ function tick(now) {
       fit();
       dirty = true;
     }
-    if (
-      !dirty &&
-      (now - renderAt < (quality < 0.6 ? 90 : 62) ||
-        $('saveView').hasAttribute('open') ||
-        $('editor').hasAttribute('open'))
-    )
-      return;
-    endTime = TL.DURATION + (0.78 * (performance.now() - endStart)) / 1000;
+    if (!dirty && now - renderAt < (quality < 0.6 ? 90 : 62)) return;
+    const endTime = TL.DURATION + (0.78 * (performance.now() - endStart)) / 1000;
     frame(endTime, false, 0, true);
     dirty = false;
     renderAt = now;
     return;
   }
-  if ($('editor').hasAttribute('open')) return;
   let poster = mode === 'poster' || mode === 'waiting';
   if (
     !dirty &&
@@ -699,190 +690,8 @@ ready
     console.error(err);
     document.body.innerHTML = '<p>加载失败，请用新版浏览器重新打开文件。</p>';
   });
-// Re-render the exact end-card phase at print resolution. Keep the film's
-// canvas and its clock intact while the detached square is being drawn.
-function lightPrint(at) {
-  const canvas = screenCanvas,
-    context = view,
-    level = quality;
-  const oldAspect = aspect,
-    oldScale = scale,
-    oldPainting = painting;
-  const tile = document.createElement('canvas');
-  try {
-    screenCanvas = tile;
-    view = tile.getContext('2d', { alpha: false, willReadFrequently: true });
-    quality = 1;
-    fit(1200);
-    frame(at, false, 0, true, true);
-  } finally {
-    screenCanvas = canvas;
-    view = context;
-    quality = level;
-    aspect = oldAspect;
-    scale = oldScale;
-    painting = oldPainting;
-    dirty = true;
-  }
-  return tile;
-}
-function makeCard(at, custom, witnessStamp, now = new Date()) {
-  const art = lightPrint(at);
-  const print = document.createElement('canvas');
-  print.width = 1080;
-  print.height = 1920;
-  const g = print.getContext('2d'),
-    cx = 540;
-  let bg = g.createLinearGradient(0, 0, 0, 1920);
-  bg.addColorStop(0, '#121329');
-  bg.addColorStop(0.42, '#090a19');
-  bg.addColorStop(0.78, '#140f20');
-  bg.addColorStop(1, '#211222');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1080, 1920);
-  let glow = g.createRadialGradient(574, 751, 70, 574, 751, 870);
-  glow.addColorStop(0, '#bd52563d');
-  glow.addColorStop(1, '#80152f00');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, 1080, 1920);
-  for (let j = 0; j < 5200; j++) {
-    let x = data[0][j] * 1080,
-      y = data[1][j] * 1920;
-    let r = 0.7 + 2.8 * data[2][j] ** 7;
-    g.globalAlpha = 0.1 + 0.66 * data[3][j] ** 6;
-    g.fillStyle = j % 3 ? '#ffcea1' : '#fff4e4';
-    g.fillRect(x, y, r, r);
-  }
-  g.globalAlpha = 1;
-  let a = art.getContext('2d'),
-    fade = a.createLinearGradient(0, 0, 0, 1200);
-  for (let [p, v] of [
-    [0, 0],
-    [0.035, 0],
-    [0.147, 1],
-    [0.77, 1],
-    [1, 0],
-  ])
-    fade.addColorStop(p, 'rgba(0,0,0,' + v + ')');
-  a.globalCompositeOperation = 'destination-in';
-  a.fillStyle = fade;
-  a.fillRect(0, 0, 1200, 1200);
-  g.globalCompositeOperation = 'screen';
-  g.drawImage(art, 0, 314, 1080, 1080);
-  g.globalCompositeOperation = 'source-over';
-  const gold = '#f8cd91',
-    ivory = '#fff0d5',
-    pale = '#e3b792';
-  function rule(x, y, w) {
-    let gr = g.createLinearGradient(x, 0, x + w, 0);
-    gr.addColorStop(0, '#e9bb7100');
-    gr.addColorStop(0.5, '#e9bb71bb');
-    gr.addColorStop(1, '#e9bb7100');
-    g.fillStyle = gr;
-    g.fillRect(x, y, w, 1.6);
-  }
-  function star(x, y, n) {
-    g.save();
-    g.translate(x, y);
-    g.scale(n, n);
-    g.fillStyle = gold;
-    g.beginPath();
-    g.moveTo(0, -1);
-    for (let i = 0; i < 4; i++) {
-      g.quadraticCurveTo(0, 0, 1, 0);
-      g.rotate(PI / 2);
-    }
-    g.fill();
-    g.restore();
-  }
-  g.strokeStyle = '#e8b98055';
-  g.lineWidth = 1.4;
-  g.strokeRect(40, 40, 1000, 1840);
-  for (let x of [40, 1040]) for (let y of [40, 1880]) star(x, y, 10);
-  g.shadowColor = '#f0884c66';
-  g.shadowBlur = 24;
-  spaced(g, '2027', cx, 177, 154, 8, 760, ivory, 'DateFace,serif');
-  seal(g, 927, 159, 42, '拾年');
-  spaced(g, '新年光签', cx, 316, 40, 18, 698, gold);
-  g.shadowBlur = 0;
-  rule(170, 318, 203);
-  rule(707, 318, 203);
-  star(cx, 1163, 15);
-  rule(300, 1163, 212);
-  rule(568, 1163, 212);
-  const sign = custom && custom.from,
-    recipient = custom && custom.to;
-  const msg = custom ? custom.msg : defaultMessage;
-  let n = custom ? 49 : 56;
-  g.font = n + 'px ' + typeFace;
-  let lines = wrapText(g, msg, 853, 3);
-  while (lines.length > 3 && n > 35) {
-    n -= 2;
-    g.font = n + 'px ' + typeFace;
-    lines = wrapText(g, msg, 853, 3);
-  }
-  if (recipient) spaced(g, '致 ' + recipient, cx, 1230, 37, 5, 890, gold);
-  let y = 1384 - (lines.length - 1) * n * 0.89;
-  for (let line of lines) {
-    spaced(g, line, cx, y, n, 3, 892, ivory);
-    y += n * 1.78;
-  }
-  if (sign) spaced(g, '— ' + sign, cx, 1540, 36, 4, 843, gold);
 
-  rule(172, 1642, 736);
-  const pad = (n) => String(n).padStart(2, '0');
-  const stamp =
-    [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('.') +
-    '  ' +
-    [pad(now.getHours()), pad(now.getMinutes()), pad(now.getSeconds())].join(':');
-  if (witnessStamp) {
-    g.strokeStyle = '#ffc97cbb';
-    g.lineWidth = 1.6;
-    g.strokeRect(185, 1704, 710, 93);
-    g.strokeStyle = '#ffc97c66';
-    g.strokeRect(192, 1711, 696, 79);
-    star(185, 1750, 9);
-    star(895, 1750, 9);
-    spaced(g, '2027.01.01 00:00:00 · 零点见证', cx, 1750, 33, 3, 646, '#ffe2a6');
-  } else {
-    spaced(g, stamp, cx, 1750, 33, 5, 808, gold);
-    star(213, 1750, 8);
-    star(867, 1750, 8);
-  }
-  return print;
-}
-let lastCardURL = null;
 function openEgg() {
   if (mode === 'end' && !document.querySelector('dialog[open]')) popup($('egg'));
 }
 $('eggClose').onclick = () => dismiss($('egg'));
-$('save').onclick = () => saveCard();
-function saveCard() {
-  if (mode !== 'end') return;
-  $('save').disabled = true;
-  try {
-    const card = makeCard(endTime, gift, witness, new Date());
-    $('cardLink').download = '2027-新年光签.png';
-    card.toBlob((blob) => {
-      $('save').disabled = false;
-      if (!blob) {
-        notice('光签未能生成，请再试一次');
-        return;
-      }
-      if (lastCardURL) URL.revokeObjectURL(lastCardURL);
-      lastCardURL = URL.createObjectURL(blob);
-      $('card').src = lastCardURL;
-      $('cardLink').href = lastCardURL;
-      if (mode === 'end' && $('egg').hasAttribute('open')) {
-        dismiss($('egg'));
-        popup($('saveView'));
-        $('cardLink').click();
-      }
-    }, 'image/png');
-  } catch (e) {
-    $('save').disabled = false;
-    notice('光签未能生成，请再试一次');
-    console.error(e);
-  }
-}
-$('done').onclick = () => dismiss($('saveView'));
