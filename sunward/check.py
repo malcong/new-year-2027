@@ -71,6 +71,17 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             if (embers===capture(at)) throw Error('no sparks between the year and greeting');
         } finally {carryGold=bridge}
         if (capture(TL.DURATION)===capture(TL.DURATION,true))throw Error('missing New Year seal');
+        if (capture(11.68)===capture(11.68,true))throw Error('missing year-end seal');
+        const lift=yearLights, launch=shoreFire;
+        try {
+            const stream=capture(10.68);
+            yearLights=()=>{};
+            if (stream===capture(10.68)) throw Error('no lights from the lake');
+            yearLights=lift;
+            const show=capture(TL.ZERO+1.63);
+            shoreFire=()=>{};
+            if (show===capture(TL.ZERO+1.63)) throw Error('no firecrackers on the shore');
+        } finally {yearLights=lift;shoreFire=launch}
         const cuts = [0.01,.28,1.54,2.08,2.10,3.7,4,5.3,6.91,7.4,7.89,8.39,8.49,9.16,10,10.66,11.5,13.46,
             14.74,15.34,16.28,17.37,18.63,19.6,20,21.5,22,23.3,24.22,24.65,25.71,26.24,
             26.61,26.98,27.3,31.84,32.3,34.7,36.6,37.54,38.6,40.51,42.6,44.1];
@@ -130,8 +141,15 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         }
         if(digits.size!==4||TL.SURFACE.fall>TL.PEN.old[0])throw Error("old year strokes");
         if (goldTraces.length!==4 || TL.FIRE.formed>2.3 || TL.FIRE.hold!==5)throw Error('gold');
-        if(salvos.cycle.length!==72 || TL.FIRE.night!==3 || TL.FIRE.cycle!==6.4 ||
-           salvos.cycle.some(item=>item[0]<0 || item[0]>=TL.FIRE.cycle))throw Error('firework timing');
+        if(salvos.cycle.length!==171 || TL.FIRE.night!==3 ||
+           TL.FIRE.cycle!==TL.DURATION-TL.ZERO-TL.FIRE.night ||
+           salvos.first.length!==10 || salvos.wish.length!==6 ||
+           salvos.cycle.some(([at],i,a)=>at<0 || at>=TL.FIRE.cycle || (i && at<a[i-1][0])))
+           throw Error('firework timing');
+        if(days!==365 || salvos.banks.length!==10 ||
+           salvos.banks.some(([at,dir,len,bias,height])=>at<0 || len<=0 ||
+               at+len>TL.DURATION-TL.ZERO || Math.abs(dir)!==1 ||
+               Math.abs(bias)>.35 || !(height>0))) throw Error('shoreline cues');
         if(glyphClouds.length!==4 || glyphClouds.some(a=>a.length<1024) ||
            TL.captions.some(v=>v[2].includes('新年快乐')) ||
            TL.captions.filter(v=>v[3]==='end').length!==1)throw Error('greeting');

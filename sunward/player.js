@@ -683,6 +683,7 @@ ready
     prepareGreeting();
     prepareRevels();
     makeSeaMaps();
+    winterSky();
     for (let depth = 0; depth < 3; ++depth) skyImage(aspect * 1000, depth);
     warmSurface();
     prepareLetters();

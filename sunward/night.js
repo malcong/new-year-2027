@@ -21,8 +21,8 @@ function north(g, x, y, r, colour, alpha, roll = 0) {
   g.restore();
 }
 
-// At most two overlapping phrases. All three ranks launch from the near shore.
-const shellPool = Array.from({ length: 2 * salvos.cycle.length }, () => ({}));
+// After the premiere, the end screen repeats the full lakeshore sequence.
+const shellPool = Array.from({ length: salvos.cycle.length }, () => ({}));
 let shellCount = 0;
 function valley(w, dt) {
   const [a, b, c, d] = data;
@@ -41,9 +41,8 @@ function valley(w, dt) {
       const age = clock - round * cycle - at;
       if (age < -0.94 || age > 3.69) continue;
       const seed = (round * 307 + lightSeed + i * 733) % 54000;
-      // The second and third volleys share timing with the first. Vary
-      // the roof of the sky and cool the smaller shells behind the peonies.
-      const type = rank === 1 ? (pigment + round) % powders.length : pigment;
+      // Vary the smaller secondary colours on later passes.
+      const type = round > 0 && rank === 1 ? (pigment + round) % powders.length : pigment;
       const life =
         rank === 2
           ? 0.83 + 0.58 * c[seed]
@@ -154,7 +153,7 @@ function nightShow(w, dt, scene) {
   if (fade) {
     g.globalCompositeOperation = 'screen';
     const x0 = min(w, 2140) * 0.083;
-    stain(g, -w * 0.178, 564, w * 0.47, 182, -0.08, pearl, fade * (0.19 + 0.042 * shore), scene * 0.24, 1);
+    stain(g, -w * 0.178, 564, w * 0.47, 182, -0.08, pearl, fade * (0.13 + 0.034 * shore), scene * 0.24, 1);
     stain(
       g,
       w * 0.18,
@@ -163,7 +162,7 @@ function nightShow(w, dt, scene) {
       139,
       0.09,
       shellPink,
-      fade * (0.18 + 0.057 * shore),
+      fade * (0.14 + 0.042 * shore),
       scene * 0.28,
       1,
     );

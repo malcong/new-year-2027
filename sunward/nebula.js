@@ -31,8 +31,8 @@ function starCloud(layer) {
       const amber = clamp(0.47 + 0.54 * cos(phi + 0.36) + 0.95 * S(0.31, 0.02, r) + wind);
       const heat = S(0.19, 0, r);
       out[ptr] = 42 + 202 * amber + 35 * heat;
-      out[ptr + 1] = 166 - 44 * amber + 80 * heat + 35 * grain;
-      out[ptr + 2] = 219 - 134 * amber + 47 * heat;
+      out[ptr + 1] = 154 - 81 * amber + 97 * heat + 31 * grain;
+      out[ptr + 2] = 209 - 155 * amber + 66 * heat;
       out[ptr + 3] = 255 * clamp(radiance * (layer ? 0.29 : 0.71));
     }
   }
@@ -45,7 +45,7 @@ function prepareSky() {
   g.fillStyle = grad(g, 0, 940, ['#04091b', '#09182b', '#0c2035', '#050c20', '#030819']);
   g.fillRect(0, 0, field.width, field.height);
   glow(g, 390, 518, 770, [20, 76, 109], 0.39, 0.72);
-  glow(g, 1191, 388, 623, [79, 51, 84], 0.31, 0.74);
+  glow(g, 1191, 388, 623, [130, 45, 58], 0.34, 0.74);
   for (let i = 0; i < 5700; i++) {
     const x = random() * field.width, y = random() * field.height, v = random();
     const r = 0.47 + 0.9 * v ** 12;
@@ -68,7 +68,7 @@ function prepareSky() {
   }
   galaxy = { field, samples, count, gas: [starCloud(0), starCloud(1)] };
 }
-const mistBlue = [118, 214, 233], ashRose = [252, 132, 96];
+const mistBlue = [113, 211, 224], ashRose = [240, 87, 74];
 function galaxyCenter(w, t) {
   return 554 - 22 * (1 - S(580, 1510, w)) + 5 * sin(t * 0.27);
 }
@@ -83,7 +83,7 @@ function frontispiece(w, t, pull) {
   const radius = min(w * 0.77, 1440) * (1 + 0.023 * sin(t * 0.32)) * (1 - 0.53 * pull);
   const tilt = -0.192 - 0.18 * narrow + 0.038 * sin(t * 0.23);
   const height = 0.296 + 0.23 * narrow + 0.02 * cos(t * 0.19);
-  const turn = 0.183 * t - 0.38 + 1.6 * pull;
+  const turn = 0.145 * t - 0.38 + 1.6 * pull;
   const co = cos(tilt), si = sin(tilt);
   splats.begin(w, 1000);
   drift(t, w, 0.83, pull);
@@ -91,8 +91,8 @@ function frontispiece(w, t, pull) {
   g.translate(0, y0);
   g.rotate(tilt);
   g.globalCompositeOperation = 'screen';
-  glow(g, -radius * 0.28, 0, radius * 0.62, [31, 102, 164], 0.36, 0.32);
-  glow(g, radius * 0.24, 0, radius * 0.5, [161, 70, 47], 0.21, 0.28);
+  glow(g, -radius * 0.28, 0, radius * 0.62, [18, 117, 152], 0.41, 0.32);
+  glow(g, radius * 0.24, 0, radius * 0.5, [191, 48, 30], 0.37, 0.28);
   for (let n = 1; n >= 0; --n) {
     const R = radius * (n ? 1.13 : 1);
     g.save();

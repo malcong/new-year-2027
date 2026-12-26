@@ -1,9 +1,9 @@
 // The visual and audio cues share salvos.json. Each mineral has a cooler
 // outer flame and a warmer incandescent centre.
 const powders = [
-  [238, 46, 24], [255, 134, 35], [119, 191, 246],
-  [245, 60, 94], [24, 211, 164], [148, 82, 232],
-  [57, 128, 231], [222, 77, 158], [119, 205, 130],
+  [228, 52, 32], [255, 154, 43], [158, 210, 247],
+  [237, 56, 79], [40, 197, 165], [144, 106, 222],
+  [61, 141, 217], [231, 86, 145], [93, 192, 137],
 ];
 const coals = [
   [255, 167, 65], [255, 214, 128], [192, 238, 255],
@@ -40,7 +40,7 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const pitch = TAU * e[seed];
   const families = 9 + floor(4 * c[seed]);
   const reach = willow ? 4.1 : palm ? 4.8 : 5.9;
-  const linger = willow ? 0.44 : palm ? 0.31 : hero ? 0.265 : 0.187;
+  const linger = willow ? 0.55 : palm ? 0.31 : hero ? 0.265 : 0.187;
   const width = (small ? 0.94 : 0.84 + 0.28 * z) / fidelity;
   const gain = alpha * (small ? 1.12 : hero ? 1.78 : 1.35);
   for (let i = 0; i < n; i++) {
@@ -58,7 +58,9 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
     const rad = r * sqrt(1 - plane * front * front) * perspective *
       (inner ? 0.46 : 1.03) * (0.876 + 0.224 * b[j]);
     const vx = cos(theta) * rad, vy = sin(theta) * rad * 0.965;
-    const gravity = r * (willow ? 1.28 : palm ? 0.99 : 0.68) * (0.66 + 0.61 * f[j]);
+    const gravity = r * (willow ? 1.44 : palm ? 0.99 : 0.68) * (0.66 + 0.61 * f[j]);
+    // A second colour opens at the tips after the initial gold flash.
+    const hotTip = !small && !inner && (type === 0 || type === 3 || willow);
     const hue = inner ? gold : powder;
     const bright = gain * (0.48 + 0.64 * a[j]) * (1 + 0.33 * front) * S(1, 0.49, p);
     const trail = min(u * 0.92, linger * (0.73 + 0.74 * h[j]));
@@ -78,9 +80,9 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
         const s = width * (small ? 1.37 : 1.41 + 1.05 * z) * (0.85 + 0.53 * b[j]);
         const flicker = cos((17 + 13 * e[j]) * age + a[j] * 49);
         const light = bright * heat * (1.64 + 0.61 * flicker);
-        const head = inner || i % 11 === 0 ? ivory : hue;
+        const head = inner || i % 11 === 0 ? ivory : hotTip && p < 0.17 + 0.12 * f[j] ? gold : hue;
         dust(X, Y, s * 1.62, s, theta, head, light);
-        if (!small) dust(X, Y, s * 5, s * 4, theta, hue, light * 0.205);
+        if (!small) dust(X, Y, s * 5, s * 4, theta, hue, light * 0.17);
         if (hero && i % 3 === 0 && u > 0.26) {
           // Short branching crackle. Children inherit the parent's momentum.
           const split = u - (0.26 + 0.28 * c[j]);
@@ -101,7 +103,7 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
         const t = Math.atan2(dy, dx), length = sqrt(dx * dx + dy * dy);
         // Fade close-spaced samples near the apex instead of burning them white.
         const exposure = min(1, length * 0.37 + 0.075) * S(0, 0.077, time);
-        const shine = bright * (1 - 0.91 * back) * (willow ? 1.34 : 1.04) *
+        const shine = bright * (1 - 0.91 * back) * (willow ? 1.63 : 1.12) *
           (0.54 + 0.64 * d[ix]) * exposure * heat;
         dust((prevX + X) * 0.5, (prevY + Y) * 0.5, 0.74 + length * 1.22,
           thick * (1 - 0.42 * back), t, back > 0.61 ? gold : hue, shine);
@@ -192,7 +194,10 @@ function fireYear(w, dt) {
       const s = width * (1.65 + 3.06 * b[j] ** 3 + 1.06 * twinkle);
       const power =
         S(0, 0.12, age) * (0.51 + 1.24 * twinkle + 0.55 * d[j]) * (1 - loose) * (0.94 - 0.51 * f[j] ** 5);
-      const ink = i % 5 === 0 ? ivory : i % 4 === 0 ? nectar : i % 9 === 0 ? blush : warm;
+      const cool = S(5.86, 7.43, dt);
+      const wash = (line[1] + 168) / 339;
+      const ink = i % 5 === 0 ? ivory : f[j] < cool * 0.74 ? pearl :
+        wash > 0.57 + 0.32 * h[j] ? (i % 4 ? nectar : coral) : warm;
       dust(x, y, s * (1.07 + 1.12 * loose + 1.7 * (1 - settle)), s, angle, ink, power);
       if (i % 9 === 0) dust(x, y, s * 6, s * 4, angle, nectar, 0.19 * power);
       if (i % 174 === 5 && twinkle > 0.58) north(g, x, y, 12 * width, ivory, 0.55 * twinkle * power);

@@ -230,11 +230,13 @@ function frame(t, cover = false, waitPull = 0, still = false, print = false) {
   world();
   if (cover) {
     frontispiece(w, t, waitPull);
+    finishSilk(g, w, t);
     g.restore();
     return;
   }
   if (t < TL.SURFACE.clear) {
     openLake(w, t, scene);
+    finishSilk(g, w, t);
     if (t < TL.PUSH) pushFromCover(g, w, t);
     g.restore();
     return;
@@ -247,6 +249,7 @@ function frame(t, cover = false, waitPull = 0, still = false, print = false) {
     g.translate(4 * sin(dt * 101) * tremor, 5 * cos(dt * 83) * tremor);
   }
   if (dt < 0) {
+    yearLights(w, t);
     const v = p - TL.CUT;
     if (t < TL.PEN.old[0] + 0.42) firstLeap(w, t, 733);
     if (t >= TL.LEAD) {
@@ -263,6 +266,8 @@ function frame(t, cover = false, waitPull = 0, still = false, print = false) {
   } else {
     nightShow(w, dt, scene);
     if (dt < TL.FIRE.formed + 0.48) smith(dt);
+    yearLights(w, t);
+    shoreFire(w, dt);
     titleShade(w, dt);
     blessings(w, dt);
     fireYear(w, dt);
@@ -285,7 +290,11 @@ function frame(t, cover = false, waitPull = 0, still = false, print = false) {
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
   midnightStar(g, w, dt);
-  if (!print) newYearMark(g, w, dt);
+  finishSilk(g, w, t);
+  if (!print) {
+    yearEve(g, w, t);
+    newYearMark(g, w, dt);
+  }
   g.restore();
   if (!still) {
     lettering(t);

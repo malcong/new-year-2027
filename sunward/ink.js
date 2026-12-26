@@ -62,7 +62,7 @@ function landscape(w) {
   g.scale(ss, ss);
   g.translate(w / 2, 0);
   const left = -w / 2;
-  g.fillStyle = grad(g, 0, 745, ['#040d22', '#0b213d', '#18465e', '#558187', '#efb779']);
+  g.fillStyle = grad(g, 0, 745, ['#050e26', '#0a2441', '#0a4b61', '#528891', '#efb779']);
   g.fillRect(left, 0, w, 750);
   glow(g, 0, 625, min(w * 0.56, 908), [255, 202, 132], 0.44, 0.31);
   // A distant arm of the opening spiral lies obliquely behind the valley.
@@ -72,17 +72,17 @@ function landscape(w) {
   for (let j = 0, i = 0; j < veil.height; ++j) {
     for (let k = 0; k < veil.width; ++k, i += 4) {
       const x = (k / veil.width - 0.5) * w / 1000, y = j / veil.height * 0.75;
-      const v = y - 0.212 - 0.38 * x - 0.104 * sin(4.14 * x + 0.45);
+      const v = y - 0.183 + 0.21 * x - 0.113 * sin(4.14 * x + 0.67);
       const m = filament(3.6 * x + 33, 6.3 * v - 9);
       const f = filament(x * 9 - 11, 14 * v + 3.3 * m);
       const dy = v + 0.14 * (m - 0.5) + 0.061 * (f - 0.5);
       const ridge = exp(-dy * dy * 92);
       const dust = 0.47 + 0.53 * sin(17 * x - 2 * f);
       const gain = (0.22 + 0.93 * f * f) * (0.36 + 1.22 * m * m) * (0.81 + 0.23 * dust);
-      stars.data[i] = 89 + 81 * dust;
+      stars.data[i] = 58 + 129 * dust;
       stars.data[i + 1] = 171 + 22 * m;
       stars.data[i + 2] = 207 + 36 * f;
-      stars.data[i + 3] = 255 * gain * (0.43 * ridge + 0.32 * exp(-abs(dy + 0.03) * 82));
+      stars.data[i + 3] = 255 * gain * (0.72 * ridge + 0.49 * exp(-abs(dy + 0.03) * 82));
     }
   }
   vg.putImageData(stars, 0, 0);
@@ -92,11 +92,11 @@ function landscape(w) {
   const random = rng(7418);
   for (let i = 0; i < min(19200, 10 * w); ++i) {
     const x = (random() - 0.5) * w;
-    const y = 212 + 0.38 * x + 104 * sin(0.00414 * x + 0.45) +
+    const y = 183 - 0.21 * x + 113 * sin(0.00414 * x + 0.67) +
       (random() + random() + random() - 1.5) * (95 + 155 * random());
     const grain = random(), a = random();
     const rad = 0.8 + 2.1 * a ** 13;
-    g.globalAlpha = (0.12 + 0.58 * grain ** 4) * (0.67 + 0.26 * sin(0.022 * x + y * 0.035));
+    g.globalAlpha = (0.17 + 0.78 * grain ** 4) * (0.67 + 0.26 * sin(0.022 * x + y * 0.035));
     g.fillStyle = i % 4 ? '#accbe6' : '#ffda9b';
     g.fillRect(x, y, rad, rad);
   }
@@ -247,11 +247,11 @@ function sky(w, t, shade, red) {
   const n = floor(local - TL.COUNT_IN);
   const steps = n < 0 ? 0 : min(TL.COUNTDOWN_SEC, n + S(0, 0.65, local - TL.COUNT_IN - n));
   const breathe = 0.42 + 0.35 * sin(0.57 * local - 0.88) + 0.15 * cos(0.27 * local);
-  const push = 0.015 * breathe + (0.011 * steps) * S(0.56, -0.08, dt);
+  const push = 0.015 * breathe + 0.074 * gate(local, 2.5, 4.2, 4.44, 6.61) + 0.043 * gate(local, 8.2, 11.76, 12.33, 14.66) + (0.011 * steps) * S(0.56, -0.08, dt);
   const pan = sin(0.37 * local - 0.42);
   const z = 1.018 + push * 0.28;
   g.drawImage(skyImage(w, 0), w * (-0.5 * z + pan * 0.004), 733 * (1 - z), w * z, 750 * z);
-  g.fillStyle = tint([4, 10, 28], shade * 0.79 + 0.106 * night);
+  g.fillStyle = tint([4, 10, 28], shade * 0.67 + 0.168 * night);
   g.fillRect(-w / 2, 0, w, 750);
   if (red > 0) {
     g.save();
@@ -274,12 +274,13 @@ function sky(w, t, shade, red) {
     if (i % 7 === 0) glow(g, x, y, 4 + k * 5, warm, lum * 0.36);
   }
   g.restore();
+  dusk(g, w, local);
   const mid = 1.042 + push * 0.84;
   const near = 1.072 + push * 1.34;
   g.save();
-  g.globalAlpha = 0.64 + 0.19 * night;
+  g.globalAlpha = 0.76 + 0.15 * night;
   g.drawImage(skyImage(w, 1), w * (-0.5 * mid + pan * 0.009), 733 - 473 * mid, w * mid, 490 * mid);
-  g.fillStyle = tint([6, 16, 35], 0.11 + shade * 0.36 + 0.09 * night);
+  g.fillStyle = tint([6, 16, 35], 0.14 + shade * 0.39 + 0.11 * night);
   g.fillRect(-w / 2, 0, w, 750);
   g.globalCompositeOperation = 'screen';
   for (let i = 0; i < 3; ++i) {
@@ -341,7 +342,7 @@ function lake(w, t, bright, center, pulse) {
   glow(g, center, y0, 288, [255, 177, 83], 0.18, 0.42);
   let [a, b, c, d, e] = data;
   g.fillStyle = '#ffc476';
-  for (let j = 0; j < 212; ++j) {
+  for (let j = 0; j < 68; ++j) {
     const i = 35550 + j;
     const x = (a[i] - 0.5) * w * 0.77;
     const bank = 727 + 3 * sin(x * 0.036) - 12 * abs(x / w);
