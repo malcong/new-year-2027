@@ -30,34 +30,34 @@ function blessings(w, dt) {
     const age = elapsed - time;
     if (age < 0 || age > 2.21) continue;
     const samp = embroidered[word],
-      sz = min(111, w * 0.155);
+      sz = min(116, w * 0.158);
     const x0 = bank * min(w, 2060),
-      y0 = w < 1050 ? 194 : 123;
+      y0 = mix(201, 120, S(550, 1180, w));
     const tone = powders[[3, 6, 4, 7, 5, 0][word]];
     const reveal = S(0.045, 0.44, age);
-    const gone = S(1.46, 2.16, age);
-    const opacity = gate(age, 0, 0.1, 1.48, 2.17);
+    const gone = S(1.62, 2.16, age);
+    const opacity = gate(age, 0, 0.19, 1.65, 2.17);
     g.save();
     for (let n = 0; n < 2; n++) glow(g, x0, y0, 2.28 * sz, [5, 12, 33], 0.93 * opacity, 0.69);
     g.globalCompositeOperation = 'screen';
     glow(g, x0, y0, sz * 1.54, tone, 0.65 * (1 - S(0, 0.47, age)) + 0.09 * opacity);
     north(g, x0, y0, 31, ivory, 1 - S(0, 0.41, age));
     g.restore();
-    breakShell(x0, y0, sz * 1.75, age, word, 2372 + word, 0.73, 1.65, false, 1);
+    breakShell(x0, y0, sz * 1.77, age, word, 2372 + word, 0.71, 1.43, false, 1);
     for (let i = 0; i < 3250 * quality; i++) {
       const j = 10230 + i + word * 3261,
         q = 2 * floor(a[j] * samp.length * 0.5);
-      const u = reveal + 0.23 * sin(reveal * PI) * c[j];
+      const u = reveal + 0.16 * sin(reveal * PI) * c[j];
       const angle = TAU * f[j];
-      const drift = sz * (0.4 + 1.56 * b[j]) * gone;
+      const drift = sz * (0.06 + 1.16 * b[j]) * gone;
       const fly = drift + sz * sin(u * PI) * 0.43;
       const px =
-        x0 + sz * samp[q] * u + fly * cos(angle) + 6 * age * age - 4 + 2.5 * sin(3 * age + 41 * c[j]);
+        x0 + sz * samp[q] * u + fly * cos(angle) + 4.2 * age * age - 3 + 1.46 * sin(3 * age + 41 * c[j]);
       const py =
-        y0 + sz * samp[q + 1] * u + fly * sin(angle) + gone * gone * 58 + 2.4 * cos(3 * age + 44 * e[j]);
+        y0 + sz * samp[q + 1] * u + fly * sin(angle) + gone * gone * 85 + 1.37 * cos(3 * age + 44 * e[j]);
       const r = ((1.17 + 1.55 * b[j] ** 2) * sqrt(sz / 98)) / sqrt(quality);
-      const v = (0.54 + 0.72 * c[j] + 0.4 * sin(age * 14 + 28 * h[j])) * opacity * (0.39 + 0.61 * u);
-      dust(px, py, r * (1.4 + 4 * gone), r, angle, i % 6 ? (i % 3 ? ivory : paleGold) : tone, v);
+      const v = (0.54 + 0.72 * c[j] + 0.4 * sin(age * 14 + 28 * h[j])) * opacity * (0.1 + 0.9 * u);
+      dust(px, py, r * (1.4 + 4 * gone), r, angle, i % 7 ? (i % 3 ? ivory : paleGold) : tone, v * (1 - 0.68 * gone));
       if (i % 17 === 0) dust(px, py, r * 4, r * 4, angle, tone, v * 0.29);
     }
   }
@@ -66,11 +66,7 @@ function blessings(w, dt) {
 let smokePlate;
 function driftClouds(w, dt) {
   if (dt <= TL.FIRE.night) return;
-  if (quality >= 0.74) {
-    drawSmoke(view, w, dt);
-    return;
-  }
-  const h = min(208, ceil(screenCanvas.height * 0.38));
+  const h = min(278, ceil(screenCanvas.height * 0.34));
   const width = ceil(w * h / 1000);
   if (!smokePlate || smokePlate.width !== width || smokePlate.height !== h)
     smokePlate = sheet(width, h);
@@ -98,13 +94,15 @@ function drawSmoke(g, w, dt) {
       const age = clock - round * TL.FIRE.cycle - at;
       if (age <= 0 || age > 5.4) continue;
       const seed = (round * 307 + lightSeed + i * 733) % 54000;
-      const swell = min(1.23, 0.46 + w / 2980) * min(1, age * 3);
+      const swell = min(1.09, 0.254 + w * 0.000438) * min(1, age * 3);
       const drift = age * (19 + 11 * a[seed]);
-      const x = w * Math.sign(bank) * (0.345 + 0.03 * a[seed]) + drift;
-      const level = y + 31 - 17 * age + 24 * sin(age * 0.83 + seed);
+      const x = w * Math.sign(bank) * (0.342 + 0.037 * a[seed]) + drift;
+      const level = y + (0.5 - b[seed]) * 53 - 17 * age + 18 * sin(age * 0.83 + seed);
       const alpha = gate(age, 0.015, 0.56, 1.28, 5.4);
       const shade = hue === 1 ? apricot : hue === 3 || hue === 0 ? shellPink : pearl;
-      const cover = 1 - 0.36 * S(0.4, 1.4, age);
+      const cover = 1 - 0.47 * S(0.4, 1.4, age);
+      // Flash scatters in the wake before the smoke thins in the wind.
+      const pulse = gate(age, 0, 0.09, 0.14, 1.05);
       stain(
         g,
         x,
@@ -113,7 +111,7 @@ function drawSmoke(g, w, dt) {
         r * swell * (1.6 + 0.3 * age),
         -0.46 + 0.46 * b[seed],
         shade,
-        0.71 * alpha * cover,
+        0.53 * alpha * cover + 0.24 * pulse,
         age * 0.77,
         1,
       );
@@ -125,11 +123,11 @@ function drawSmoke(g, w, dt) {
         swell * r * 1.21,
         0.4 - c[seed],
         pearl,
-        0.54 * alpha,
+        0.26 * alpha,
         age * 0.53,
         0,
       );
-      glow(g, x, level, r * swell * 1.47, powders[hue], 0.19 * alpha * cover, 0.74);
+      glow(g, x, level, r * swell * 1.53, powders[hue], 0.17 * alpha * cover + 0.35 * pulse, 0.78);
     }
   }
 }

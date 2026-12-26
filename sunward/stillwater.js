@@ -28,7 +28,7 @@ function openingPose(w, t) {
     ? mix(-0.302, -0.108, S(0, 1, wet)) +
       jump * wet * (1 - wet) * (0.089 * (1 - wet) - 0.43 * launchSpeed * wet)
     : -0.108 + 0.43 * q - 0.071 * q * q);
-  const height = 565 - 49 * narrow;
+  const height = 561 - 45 * narrow;
   const press = 1.01,
     windup = jump - press;
   const v = clamp((t - press) / windup);
@@ -63,7 +63,7 @@ function openingPose(w, t) {
     const heading = mix(swim, liftAngle, S(1.18, 2.51, t - 0.3 * s));
     const bend = sin(beat - 6.54 * f);
     const angle =
-      heading + (0.045 + 0.59 * s) * bend * (1 - 0.38 * slow) + 0.135 * cos(0.63 * beat - 4.8 * f);
+      heading + (0.036 + 0.6 * s) * bend * (1 - 0.44 * slow) + 0.13 * cos(0.63 * beat - 4.8 * f);
     const yaw = (0.14 + 0.31 * s) * cos(beat * 0.7 - 5 * f) + narrow * slow * 0.64;
     const perspective = 1620 / (1620 + z);
     points.push([x, y, perspective]);
@@ -104,7 +104,7 @@ function openLake(w, t, scene) {
     g.closePath();
     g.clip();
     g.translate(0, y - 733);
-    sky(w, scene, 0.63, 0, false);
+    sky(w, scene, 0.63, 0);
     g.restore();
     g.save();
     g.globalCompositeOperation = 'screen';
@@ -131,18 +131,17 @@ function firstLeap(w, t, level) {
   const { jump, fall } = TL.SURFACE;
   const g = view,
     emerge = S(jump - 0.69, jump, t);
-  const body = openingPose(w, t),
-    rows = body.rows;
+  const body = t < fall + 0.65 ? openingPose(w, t) : null;
   g.save();
   g.globalCompositeOperation = 'screen';
   const bright = gate(t, 1.6, jump + 0.1, fall - 0.58, fall + 0.53);
   if (bright) {
-    const focus = rows[27];
-    glow(g, focus[0], focus[1], min(w * 0.41, 431), [248, 148, 87], 0.09 * bright, 0.71);
+    const focus = body.rows[27];
+    glow(g, focus[0], focus[1], min(w * 0.32, 362), [245, 136, 76], 0.113 * bright, 0.74);
     glow(g, 0, level - 4, w * 0.41, apricot, 0.19 * bright, 0.13);
   }
   g.restore();
-  if (t < fall + 0.65) {
+  if (body) {
     waterThreads(body, t, 1 - S(fall + 0.08, fall + 0.58, t), 0, seaLens(w, t).sx);
     if (emerge < 1) planktonWake(body, t, 1 - emerge);
   }
@@ -169,43 +168,56 @@ function firstLeap(w, t, level) {
     const age = t - (n ? fall : jump);
     if (age < -0.17 || age > 2.05) continue;
     const origin = min(w, 1850) * (n ? 0.251 : -0.108);
-    glint(g, origin, level, 194 * z, warm, gate(age, -0.17, 0.09, 0.22, 1.31) * 0.85, 2.1);
-    for (let i = 0; i < 4150 * quality; i++) {
+    glint(g, origin, level, 163 * z, warm, gate(age, -0.15, 0.09, 0.15, 1.08) * 0.71, 2.31);
+    // A crown breaks into narrow jets. The rim follows the water while the
+    // spray carries the horizontal momentum of the leap.
+    const peak = n ? 1.16 : 0.96;
+    const speed = n ? 93 : 43;
+    for (let i = 0; i < 3800 * quality; i++) {
       const j = i + 8741 + 6213 * n;
-      const flight = age + 0.068 - 0.33 * a[j];
-      if (flight < 0 || flight > 1.58) continue;
+      const plume = i % 5 < 2;
+      const jet = plume ? 8600 + i % 24 : j;
+      const flight = age + 0.012 - 0.27 * a[j];
+      if (flight < 0 || flight > 1.52) continue;
       const sign = i % 2 ? 1 : -1;
-      const vx = (n ? 41 : 66) + sign * (35 + 406 * b[j] ** 2);
-      const vy = (245 + 812 * d[j] ** 2) * (1 - 0.43 * b[j]);
-      const x = origin + z * (vx * flight + 63 * (h[j] - 0.5));
-      const y = level - (vy * flight - 815 * flight * flight) * sqrt(z);
+      const spread = b[jet];
+      const vx = speed + sign * (58 + 426 * spread ** 2 + 37 * (b[j] - 0.5));
+      const vy = peak * (206 + 718 * d[jet] ** 2 + 81 * d[j]) * (1 - 0.44 * spread);
+      const x = origin + z * (vx * flight + (plume ? 21 : 96) * (h[j] - 0.5));
+      const y = level - (vy * flight - 875 * flight * flight) * sqrt(z);
       if (y > level + 3) continue;
-      const r = (1.08 + 3.02 * e[j] ** 3) / sqrt(quality);
-      const gain = (0.3 + f[j] ** 3) * S(1.57, 0.57, flight);
+      const r = (1.04 + 2.77 * e[j] ** 3) / sqrt(quality);
+      const gain = (0.28 + f[j] ** 3) * S(1.36, 0.54, flight) * S(0, 0.086, flight);
       const col = i % 5 === 0 ? warm : i % 3 ? pearl : ivory;
-      dust(x, y, r * (1.25 + 2.6 * S(0.43, 0, flight)), r, Math.atan2(1630 * flight - vy, vx), col, gain);
+      const angle = Math.atan2(1750 * flight - vy, vx);
+      dust(x, y, r * (1.32 + (plume ? 4.6 : 2.15) * S(0.36, 0, flight)), r, angle, col, gain);
       if (i % 28 === 0) dust(x, y, r * 6, r * 5, 0, col, gain * 0.16);
     }
   }
-  // The falling spray travels into the first, still-wet brush mark.
-  if (t > fall - 0.14) {
+  // One crest peels away from the splash and narrows to the first brush tip.
+  if (t > fall) {
     const sw = min(1, aspect * 0.756);
     const stop = TL.PEN.old[0];
-    for (let i = 0; i < 2170 * quality; i++) {
-      const j = 14110 + i,
-        delay = 0.4 * b[j];
-      const m = S(fall - 0.14 + delay, stop + 0.52 * delay, t);
-      const wide = sin(m * PI);
-      const p = rows[35 + floor(82 * a[j])];
-      const x =
-        mix(mix(p[0], min(w, 1850) * 0.251, S(fall - 0.11, fall + 0.2, t)), -441 * sw, m) +
-        sw * wide * (c[j] - 0.5) * 211;
-      const y =
-        mix(min(729, p[1]), 416 - sw * 63, m) -
-        wide * (136 + 91 * d[j]) +
-        sw * (h[j] - 0.5) * (35 + 94 * f[j] ** 4);
-      const r = (1.15 + 2.39 * e[j] ** 3) / sqrt(quality);
-      dust(x, y, 2 * r, r, 0.37, i % 4 ? warm : pearl, gate(m, 0, 0.21, 0.74, 1) * (0.28 + 0.77 * c[j]));
+    const x0 = min(w, 1850) * 0.251;
+    const x1 = -441 * sw;
+    const y1 = 416 - sw * 63;
+    const elapsed = (t - fall) / (stop - fall);
+    for (let i = 0; i < 2280 * quality; i++) {
+      const j = 14110 + i;
+      const lag = 0.47 * b[j] + 0.18 * f[j] * (0.38 + 0.62 * c[j]);
+      const m = (elapsed - lag) / (0.85 - 0.49 * lag);
+      if (m <= 0 || m >= 1) continue;
+      const fan = sin(m * PI);
+      const fold = 0.053 * sin(2.3 * PI * m + 1.7 * c[j]) + 0.029 * sin(9 * m + 4 * h[j]);
+      const fleck = 0.031 + 0.13 * f[j] ** 3;
+      const lateral = sw * fan * (fold + fleck * (h[j] - 0.5));
+      const x = mix(x0, x1, S(0, 1, m) - fan * (0.126 + 0.11 * c[j])) + 212 * lateral;
+      const y = mix(733, y1, m) - fan * (98 + 71 * d[j]) + 742 * lateral;
+      const r = (1.1 + 2.18 * e[j] ** 3) / sqrt(quality);
+      const col = i % 7 ? (i % 5 ? warm : apricot) : pearl;
+      const light = gate(m, 0, 0.22, 0.93, 1) * (0.21 + 0.76 * c[j]) * (1 - 0.89 * S(0.39, 0.65, lag));
+      dust(x, y, 3.24 * r, r, 1.61 - 2.03 * S(0, 0.79, m), col, light);
+      if (i % 17 === 0) dust(x, y, 10 * r, 4 * r, 0.46, col, light * 0.19);
     }
   }
 }
@@ -215,20 +227,27 @@ function openingRipples(w, t) {
     const age = t - (i ? TL.SURFACE.fall : TL.SURFACE.jump);
     if (age < 0 || age > 2.28) continue;
     const x = min(w, 1850) * (i ? 0.251 : -0.108);
-    for (let j = 0; j < 4; j++) {
-      const u = clamp((age - 0.145 * j) / 1.81),
-        r = sqrt(u) * min(566, w * 0.42);
-      ring(
-        g,
-        x,
-        741 + 17 * u,
-        r,
-        r * 0.087,
-        tint(j % 2 ? warm : pearl, 0.56 * gate(u, 0, 0.03, 0.24, 1)),
-        2 - u,
-        0.06,
-        3.04,
-      );
+    // Broken glints on the crests carry farther than the falling droplets.
+    const [a, b, c, d] = data;
+    const alpha = gate(age, 0, 0.16, 0.43, 2.24);
+    const extent = min(621, w * 0.43);
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.fillStyle = i ? '#ffd891' : '#b0e5ec';
+    for (let j = 0; j < 540 * quality; j++) {
+      const k = 15701 + j;
+      const v = (age - 0.36 * c[k]) / 1.9;
+      if (v <= 0 || v > 1) continue;
+      const lateral = 2 * a[k] - 1;
+      const r = sqrt(v);
+      const width = extent * r;
+      const height = 78 * r * (1 - 0.78 * lateral * lateral);
+      const px = x + lateral * width;
+      const py = 735 + height * (0.4 + 0.58 * b[k]) + 4 * cos(0.05 * px + 7 * age);
+      const twinkle = sin(7 * age + k);
+      g.globalAlpha = alpha * (1 - v) * (0.16 + 0.49 * d[k]) * (0.62 + 0.38 * twinkle);
+      g.fillRect(px, py, 6 + 42 * d[k] ** 3, 0.89 + 1.3 * b[k]);
     }
+    g.restore();
   }
 }

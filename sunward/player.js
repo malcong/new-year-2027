@@ -355,7 +355,7 @@ function play(start = 0, sync = false) {
     witness = false;
     crossed = false;
     prevSync = sync ? Date.now() : null;
-    if (start < TL.PUSH && mode === 'poster') startPush();
+    if (start < TL.PUSH && (mode === 'poster' || mode === 'waiting')) startPush();
     else arrival = null;
     wishes.length = 0;
   }
@@ -683,7 +683,7 @@ ready
     prepareGreeting();
     prepareRevels();
     makeSeaMaps();
-    skyImage(aspect * 1000, false);
+    for (let depth = 0; depth < 3; ++depth) skyImage(aspect * 1000, depth);
     warmSurface();
     prepareLetters();
     watercourse(aspect * 1000);
@@ -704,20 +704,22 @@ function lightPrint(at) {
     context = view,
     level = quality;
   const oldAspect = aspect,
-    oldScale = scale;
+    oldScale = scale,
+    oldPainting = painting;
   const tile = document.createElement('canvas');
   try {
     screenCanvas = tile;
     view = tile.getContext('2d', { alpha: false, willReadFrequently: true });
     quality = 1;
     fit(1200);
-    frame(at, false, 0, true);
+    frame(at, false, 0, true, true);
   } finally {
     screenCanvas = canvas;
     view = context;
     quality = level;
     aspect = oldAspect;
     scale = oldScale;
+    painting = oldPainting;
     dirty = true;
   }
   return tile;

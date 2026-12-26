@@ -5,7 +5,7 @@ function north(g, x, y, r, colour, alpha, roll = 0) {
   g.translate(x, y);
   g.rotate(roll);
   g.globalCompositeOperation = 'screen';
-  g.globalAlpha = alpha;
+  g.globalAlpha = clamp(alpha);
   glow(g, 0, 0, r * 5.6, colour, 0.21);
   glow(g, 0, 0, r * 1.64, colour, 0.51);
   glow(g, 0, 0, r * 0.53, ivory, 0.94);
@@ -41,6 +41,8 @@ function valley(w, dt) {
       const age = clock - round * cycle - at;
       if (age < -0.94 || age > 3.69) continue;
       const seed = (round * 307 + lightSeed + i * 733) % 54000;
+      // The second and third volleys share timing with the first. Vary
+      // the roof of the sky and cool the smaller shells behind the peonies.
       const type = rank === 1 ? (pigment + round) % powders.length : pigment;
       const life =
         rank === 2
@@ -58,7 +60,7 @@ function valley(w, dt) {
         shell.x = Math.sign(bank) * max(abs(shell.x), w * (margin + 0.027 * a[seed]));
       }
       shell.y = y + (0.5 - b[seed]) * 53 + narrow * (i % 2 === 0 ? 29 : 2);
-      shell.r = r * scale * (0.93 + 0.18 * d[seed]);
+      shell.r = r * scale * (0.93 + 0.18 * d[seed]) * (rank === 0 ? 1.113 : 0.95);
       shell.seed = seed;
       shell.type = type;
       shell.rank = rank;
@@ -73,29 +75,34 @@ function rise(w, shell) {
   if (rank === 1 && seed % 2 === 1) return;
   if (age > 0.29) return;
   const [a, b, c, d] = data,
-    ox = w * (0.075 + 0.025 * (b[seed] - 0.5) + (rank === 2 ? (0.23 * x) / w : 0)),
+    ox = w * (0.067 + 0.086 * (b[seed] - 0.5) + ((rank === 2 ? 0.42 : 0.19) * x) / w),
     oy = 716;
   const u = 1 + age / (rank === 2 ? 0.47 : 0.91),
     k = S(0, 0.12, u) * S(0.29, 0, age);
   if (!k) return;
-  const steps = ceil((rank ? 97 : 184) * quality);
+  const pulse = gate(u, 0, 0.06, 0.09, 0.39);
+  if (pulse > 0.01) {
+    dust(ox, oy, 66, 12, 0, nectar, pulse * 0.55);
+    dust(ox, oy, 21, 8, 0, ivory, pulse);
+  }
+  const steps = ceil((rank ? 76 : 148) * quality);
   for (let i = 0; i < steps; i++) {
     const j = seed + i;
     const s = i / steps;
-    const q = u - 0.55 * s;
+    const q = u - (rank ? 0.43 : 0.57) * s;
     if (q < 0 || q > 1) continue;
     const wobble = s * s * (11 + 45 * c[j]);
-    const X = mix(ox, x, q) + sin(PI * q) * 39 * (a[seed] - 0.44) + (d[j] - 0.5) * wobble;
-    const Y = mix(oy, y, q * (1.61 - 0.61 * q)) + s * s * 19 * flickerAt(j, age);
+    const X = mix(ox, x, q) + sin(PI * q) * 71 * (a[seed] - 0.44) + (d[j] - 0.5) * wobble;
+    const Y = mix(oy, y, q * (1.61 - 0.61 * q)) + s * s * 31 * flickerAt(j, age);
     const r = (1.58 + 2.17 * b[j] ** 3) / sqrt(quality);
     dust(
       X,
       Y,
-      r * 2.4,
+      r * 2.81,
       r,
-      Math.atan2(y - oy, x - ox),
+      Math.atan2((y - oy) * (1.61 - 1.22 * q), x - ox),
       i % 3 === 1 ? ivory : nectar,
-      k * (1 - s) ** 1.4 * (0.47 + a[j] * 0.93),
+      k * (1 - s) ** 1.4 * (0.56 + a[j] * 1.07),
     );
     if (i === 0) {
       dust(X, Y, 36, 36, 0, nectar, 0.79 * k);
@@ -110,14 +117,6 @@ function nightShow(w, dt, scene) {
   const g = view;
   const fade = S(0.91, 2.71, dt);
   const scale = min(1.08, 0.31 + w / 2450);
-  // Place the distant landscape before the entire fireworks pass, including rockets.
-  if (fade) {
-    const z = 1.04 + 0.036 * sin(0.27 * scene);
-    g.save();
-    g.globalAlpha = fade;
-    g.drawImage(skyImage(w, true), -w * z * 0.5, 735 * (1 - z), w * z, 750 * z);
-    g.restore();
-  }
   valley(w, dt);
   g.save();
   g.globalCompositeOperation = 'screen';
@@ -127,7 +126,7 @@ function nightShow(w, dt, scene) {
       const x = bank * w * (1 + 0.117 * S(660, 1640, w));
       const y = alt * (0.59 + 0.37 * scale);
       const life = type === 1 ? 2.31 : 1.65;
-      const strength = 1 - 0.43 * S(2.84, 5, dt);
+      const strength = (1.12 - 0.49 * S(2.84, 5, dt)) * (r < 160 ? 0.86 : 1);
       breakShell(x, y, r * scale, dt - at, type, 193 + i, strength, life);
     }
   }
@@ -140,22 +139,11 @@ function nightShow(w, dt, scene) {
     if (age < 0) continue;
     const colour = powders[type];
     const rank = shell.rank;
-    const strength = (rank === 2 ? 0.68 : rank === 1 ? 0.79 : 1) * (0.59 + 0.41 * S(505, 1320, w));
+    const strength = (rank === 2 ? 0.72 : rank === 1 ? 0.91 : 1.25) * (0.59 + 0.41 * S(505, 1320, w));
     shore += light * (rank ? 0.2 : 0.68);
     if (rank === 0) {
-      glow(g, x, 513, r * 2.21, colour, light * 0.145 * strength, 0.68);
-      stain(
-        g,
-        x + age * 23,
-        y + 34 + age * 28,
-        r * 2.85,
-        r * 1.9,
-        -0.31,
-        type === 1 ? apricot : shellPink,
-        0.53 * light * strength,
-        scene * 0.3,
-        1,
-      );
+      const flash = light * S(1.25, 0.1, age);
+      glow(g, x, 482, r * 1.85, colour, flash * 0.18 * strength, 0.77);
     }
     breakShell(x, y, r, age, type, seed, strength, life, false, rank);
   }
@@ -166,7 +154,7 @@ function nightShow(w, dt, scene) {
   if (fade) {
     g.globalCompositeOperation = 'screen';
     const x0 = min(w, 2140) * 0.083;
-    stain(g, -w * 0.178, 564, w * 0.47, 182, -0.08, pearl, fade * (0.29 + 0.04 * shore), scene * 0.24, 1);
+    stain(g, -w * 0.178, 564, w * 0.47, 182, -0.08, pearl, fade * (0.19 + 0.042 * shore), scene * 0.24, 1);
     stain(
       g,
       w * 0.18,
@@ -175,7 +163,7 @@ function nightShow(w, dt, scene) {
       139,
       0.09,
       shellPink,
-      fade * (0.16 + 0.061 * shore),
+      fade * (0.18 + 0.057 * shore),
       scene * 0.28,
       1,
     );
@@ -210,12 +198,13 @@ function glimmerWater(w, dt) {
     if (strength < 0.02) continue;
     const hue = powders[type],
       cy = 733 + (733 - y) * 0.37;
-    glow(g, x, cy, r * 1.03, hue, 0.26 * strength, 0.76);
+    g.globalAlpha = 1;
+    glow(g, x, cy, r * 1.03, hue, 0.155 * strength, 0.68);
     g.fillStyle = tint(hue);
     for (let j = 0; j < (shellPool[i].rank ? 61 : 133) * quality; j++) {
       const m = seed + j;
       const z = b[m] ** 1.23;
-      const sparkle = 0.5 + 0.5 * sin(66 * d[m] + dt * 3.9);
+      const sparkle = 0.5 + 0.5 * sin(66 * d[m] + dt * 4.1 + 5 * z);
       const px = x + (a[m] - 0.5) * r * (0.34 + z * 1.22) * c[m] + 12 * sin(59 * z + dt * 2);
       g.globalAlpha = 0.71 * strength * sparkle ** 2 * (1 - 0.53 * z);
       g.fillRect(px, 748 + 249 * z, (0.3 + d[m]) * (3 + 24 * z), 0.85 + 1.92 * z);

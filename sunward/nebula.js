@@ -68,7 +68,10 @@ function prepareSky() {
   }
   galaxy = { field, samples, count, gas: [starCloud(0), starCloud(1)] };
 }
-const mistBlue = [118, 211, 255], ashRose = [255, 155, 113];
+const mistBlue = [118, 214, 233], ashRose = [252, 132, 96];
+function galaxyCenter(w, t) {
+  return 554 - 22 * (1 - S(580, 1510, w)) + 5 * sin(t * 0.27);
+}
 function frontispiece(w, t, pull) {
   prepareSky();
   const g = view, { field, samples, count, gas } = galaxy;
@@ -76,7 +79,7 @@ function frontispiece(w, t, pull) {
   const bg = max(w * 1.05, 1580);
   g.drawImage(field, -bg * 0.5 + 0.016 * w * sin(t * 0.09), -20, bg, 1040);
   const narrow = 1 - S(580, 1510, w);
-  const y0 = 554 - 22 * narrow + 5 * sin(t * 0.27);
+  const y0 = galaxyCenter(w, t);
   const radius = min(w * 0.77, 1440) * (1 + 0.023 * sin(t * 0.32)) * (1 - 0.53 * pull);
   const tilt = -0.192 - 0.18 * narrow + 0.038 * sin(t * 0.23);
   const height = 0.296 + 0.23 * narrow + 0.02 * cos(t * 0.19);
@@ -122,5 +125,5 @@ function frontispiece(w, t, pull) {
   }
   splats.flush();
   north(g, 0, y0, 27 + 4 * sin(1.39 * t), paleGold, 0.96, tilt * 0.44);
-  glow(g, 0, 203, min(664, w * 0.61), [4, 10, 25], 0.66, 0.34);
+  glow(g, 0, 228, min(851, w * 0.68), [4, 10, 25], 0.78, 0.28);
 }

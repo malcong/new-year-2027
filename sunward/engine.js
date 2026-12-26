@@ -57,11 +57,15 @@ const splats = (() => {
  void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`,
       `
  in vec2 uv;uniform sampler2D tex;out vec4 o;
+ // A soft shoulder protects ochre and red edges around hot gold sparks.
+ vec3 aces(vec3 x) {
+   return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+ }
  void main(){
  vec3 c=textureLod(tex,uv,0.).rgb;
- vec3 bloom=textureLod(tex,uv,2.2).rgb*.32+textureLod(tex,uv,4.65).rgb*.48;
+ vec3 bloom=textureLod(tex,uv,2.2).rgb*.24+textureLod(tex,uv,4.65).rgb*.34;
  c+=bloom*vec3(1.,.87,.74);
- o=vec4(1.-exp(-1.15*c),1.);
+ o=vec4(mix(1.-exp(-1.15*c),aces(.66*c),.62),1.);
  }`,
     );
     let vao = gl.createVertexArray(),
@@ -143,7 +147,11 @@ const splats = (() => {
   const layer = sheet(1, 1),
     ctx = layer.getContext('2d', { alpha: false });
   const power = Float32Array.from({ length: 256 }, (_, i) => max(0, exp((-4.8 * i) / 256) - 0.0082));
-  const curve = Uint8Array.from({ length: 4096 }, (_, i) => 255 * (1 - exp((-1.34 * i) / 256)));
+  const curve = Uint8Array.from({ length: 4096 }, (_, i) => {
+    const v = i / 256, x = v * 0.78;
+    const film = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+    return 255 * min(1, mix(1 - exp(-1.34 * v), film, 0.62));
+  });
   let rgb, out;
   function cpu() {
     let h = Math.round(min(930, screenCanvas.height) * (0.65 + 0.35 * quality)),

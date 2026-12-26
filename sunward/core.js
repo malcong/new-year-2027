@@ -4,7 +4,7 @@ const TL = (window.TIMELINE = {
   ZERO: 22,
   COUNTDOWN_SEC: 5,
   MUSIC_OFFSET: 0,
-  PUSH: 0.52,
+  PUSH: 0.74,
   LEAD: 5.26,
   SURFACE: { lift: 0.68, clear: 2.73, jump: 2.44, fall: 5.63 },
   PEN: { old: [7.34, 8.03, 8.72, 9.38], duration: 0.72 },
@@ -21,9 +21,9 @@ const TL = (window.TIMELINE = {
   FLASH: 0.24,
   FIRE: { first: 0.36, formed: 2.25, hold: 5, fade: 1.22, night: 3, cycle: 6.4 },
   captions: [
-    [24, 26.5, '谢谢你，陪我走过这一年。'],
-    [27, 30, '也谢谢，认真生活的自己。'],
-    [30.5, 34.35, '这一程，辛苦了。'],
+    [23.88, 26.61, '谢谢你，陪我走过这一年。'],
+    [27.1, 29.72, '也谢谢认真生活的自己。'],
+    [30.19, 34.13, '这一程，辛苦了。'],
     [0, -0.5, '走吧，一起去新的一年。', 'count'],
     [-7.5, -0.48, '愿你归有灯火，行有星光。', 'end'],
   ],
@@ -199,7 +199,7 @@ function wrapText(ctx, str, width, space = 0) {
   for (let i = n; i > 0; i = previous[i]) rows.unshift(chars.slice(previous[i], i).join(''));
   return rows;
 }
-function spaced(ctx, str, x, y, size, gap, maxWidth, color, font = typeFace) {
+function spaced(ctx, str, x, y, size, gap, maxWidth, color, font = typeFace, reveal) {
   ctx.save();
   ctx.font = size + 'px ' + font;
   ctx.textBaseline = 'middle';
@@ -211,8 +211,16 @@ function spaced(ctx, str, x, y, size, gap, maxWidth, color, font = typeFace) {
   ctx.translate(x, y);
   ctx.scale(min(1, maxWidth / max(1, len)), 1);
   let p = -len * 0.5;
+  const opacity = ctx.globalAlpha;
   for (let i = 0; i < ch.length; i++) {
-    ctx.fillText(ch[i], p, 0);
+    let rise = 0;
+    if (reveal !== undefined) {
+      const age = reveal - i * min(0.039, 0.38 / max(ch.length - 1, 1));
+      const opening = S(0, 0.36, age);
+      ctx.globalAlpha = opacity * opening;
+      rise = size * 0.18 * (1 - opening);
+    }
+    ctx.fillText(ch[i], p, rise);
     p += widths[i] + gap;
   }
   ctx.restore();
@@ -224,14 +232,14 @@ function lettering(t) {
     a = cueTime(a, anchor);
     b = cueTime(b, anchor);
     if (t <= a || t >= b) continue;
-    const k = gate(t, a, a + 0.36, b - 0.38, b);
+    const k = gate(t, a, a + 0.5, b - 0.36, b);
     let custom = anchor === 'end' && gift !== null,
       count = anchor === 'count',
       rows = [];
     let sz = min(h * (custom ? 0.043 : count ? 0.041 : 0.047), w * 0.061),
       width = min(w * 0.91, custom ? w * 0.8 : w * 0.94);
     if (custom) width = min(width, sz * 21.8);
-    const gap = sz * ((custom ? 0.07 : 0.1) + 0.08 * S(a, a + 0.63, t));
+    const gap = sz * ((custom ? 0.09 : 0.117) + 0.05 * S(a, a + 0.88, t));
     if (custom) sz *= min(1, (h * 0.21) / (sz * 5.6));
     view.save();
     if (custom && gift.to) rows.push(['致 ' + gift.to, 0.76]);
@@ -249,7 +257,7 @@ function lettering(t) {
       h * 0.854,
       min(w * 0.59, h * 0.93),
       [1, 8, 20],
-      0.75,
+      custom ? 0.76 : 0.64,
       max(0.174, (height * 1.2) / w),
     );
     for (let [line, q] of rows) {
@@ -257,16 +265,11 @@ function lettering(t) {
         half = n * 0.695;
       y += half;
       const ink = q < 1 ? '#ffe0ac' : count ? '#ffeaca' : '#fff8e8';
-      view.shadowColor = 'rgba(8,2,14,.98)';
-      view.shadowBlur = n * 0.29;
-      view.shadowOffsetY = n * 0.048;
-      spaced(view, line, w * 0.5, y, n, gap * q, width, ink);
-      view.shadowBlur = n * 0.56;
-      view.shadowColor = 'rgba(255,181,91,.56)';
-      view.shadowOffsetY = 0;
-      view.globalAlpha = k * 0.56;
-      spaced(view, line, w * 0.5, y, n, gap * q, width, ink);
-      view.globalAlpha = k;
+      view.shadowColor = 'rgba(4,10,24,.96)';
+      view.shadowBlur = n * 0.23;
+      view.shadowOffsetY = n * 0.05;
+      view.globalAlpha = S(b, b - 0.39, t);
+      spaced(view, line, w * 0.5, y, n, gap * q, width, ink, typeFace, t - a);
       y += half;
     }
     view.restore();

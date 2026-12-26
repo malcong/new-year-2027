@@ -3,6 +3,7 @@
 Only this project's HTML is run.
 Run after build.py. Requires Playwright and Chromium, no external assets.
 """
+from base64 import b64encode
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import shutil
@@ -13,17 +14,31 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--disable-webgl'])
     page = browser.new_page(viewport={'width': 1000, 'height': 560}, accept_downloads=True)
     errors = []
+    requests = []
+    def observe(request):
+        if request.url.startswith(("http:", "https:")):
+            requests.append(request.url)
     page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', observe)
     page.context.set_offline(True)
-    page.set_content((ROOT / 'docs' / 'index.html').read_text(encoding='utf-8'))
+    html = (ROOT / 'docs' / 'index.html').read_text(encoding='utf-8')
+    mix = b64encode((ROOT / 'sunward' / 'src' / 'score.mp3').read_bytes()).decode('ascii')
+    assert html.count('<audio ') == 1 and 'data:audio/mpeg;base64,' + mix in html
+    page.set_content(html)
     page.wait_for_selector('.loaded main')
     assert page.evaluate('TL.DURATION===41 && TL.COUNT_IN===17 && TL.ZERO===22 && !gift')
     assert page.evaluate("TL.SURFACE.jump===2.44 && TL.SURFACE.fall===5.63 && TL.MUSIC_OFFSET===0")
     assert not page.locator('input[type="file"]').count()
     for quality in ['high','auto','eco']:
         page.select_option('#quality', quality)
-        page.evaluate('()=>{for (let t of [2.4,5.8,11.6,22.33,27.92,31.6,42.5,47.22])frame(t)}')
+        page.evaluate("""()=>{
+            const w=aspect*1000;
+            const layers=[0,1,2].map(d=>skyImage(w,d));
+            if (new Set(layers).size!==3 || layers.some((c,d)=>c!==skyImage(w,d)))
+                throw Error('sky and mountain caches');
+            for (let t of [2.4,5.8,11.6,22.33,27.92,31.6,42.5,47.22])frame(t);
+        }""")
     page.evaluate("""()=>{
         const art=galaxy, skin=waterThreads;
         let fish=0;
@@ -36,6 +51,26 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             frame(14, true, .9);
         } finally {waterThreads=skin}
         if (fish || !art || art!==galaxy) throw Error('cover or waiting scene');
+        if (!document.fonts.check('48px Brush','愿你一路有光元旦'))throw Error('brush font');
+        const red=(x,y)=>view.getImageData(Math.floor(screenCanvas.width*x),
+                                         Math.floor(screenCanvas.height*y),1,1).data[0];
+        frame(TL.ZERO-.15);
+        if (red(.5,.417)<130 || red(.07,.08)>30) throw Error('midnight star contrast');
+        const before=red(.55,.417);
+        frame(TL.ZERO+.067);
+        if (red(.55,.417)<before+40 || red(.07,.08)>60)throw Error('local gold flash');
+        const capture=(at,print=false)=>{
+            frame(at,false,0,true,print);
+            return screenCanvas.toDataURL('image/jpeg',.65);
+        };
+        const bridge=carryGold;
+        const at=TL.ZERO+TL.FIRE.formed+TL.FIRE.hold+.84;
+        const embers=capture(at);
+        try {
+            carryGold=()=>{};
+            if (embers===capture(at)) throw Error('no sparks between the year and greeting');
+        } finally {carryGold=bridge}
+        if (capture(TL.DURATION)===capture(TL.DURATION,true))throw Error('missing New Year seal');
         const cuts = [0.01,.28,1.54,2.08,2.10,3.7,4,5.3,6.91,7.4,7.89,8.39,8.49,9.16,10,10.66,11.5,13.46,
             14.74,15.34,16.28,17.37,18.63,19.6,20,21.5,22,23.3,24.22,24.65,25.71,26.24,
             26.61,26.98,27.3,31.84,32.3,34.7,36.6,37.54,38.6,40.51,42.6,44.1];
@@ -124,11 +159,13 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.click('#echo')
     assert page.locator('#oneLight').is_visible()
     page.click('#eggClose')
+    page.evaluate('window.beforeExport=painting')
     with page.expect_download() as event:
         page.click('#save')
     single = Path(tmp)/'night.png'
     event.value.save_as(single)
     assert single.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
+    assert page.evaluate('painting===window.beforeExport')
     page.click('#done')
     page.evaluate("home()")
     page.click('#customize')
@@ -143,6 +180,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page = browser.new_page(viewport={'width':410,'height':830},accept_downloads=True)
     page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', observe)
     page.context.set_offline(True)
     page.set_content(export.read_text(encoding='utf-8'))
     page.wait_for_selector('.loaded main')
@@ -158,12 +196,15 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.click('#echo')
     assert page.locator('#oneLight').is_visible()
     page.click('#eggClose')
+    page.evaluate('window.beforeExport=painting')
     with page.expect_download() as event:
         page.click('#save')
     result = Path(tmp) / 'witness.png'
     event.value.save_as(result)
     assert result.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
+    assert page.evaluate('painting===window.beforeExport')
     page.click('#done')
+    assert not requests, requests
     assert not errors, errors
     browser.close()
-    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, continuous fireworks, rotating cover, brush lettering, six wishes, text gift, midnight, light and 1080 × 1920 cards')
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, light and 1080 × 1920 cards')

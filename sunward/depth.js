@@ -5,12 +5,9 @@ let seaMaps;
 function makeSeaMaps() {
   if (seaMaps) return seaMaps;
   const n = 640,
-    surface = sheet(n, n),
-    caustic = sheet(n, n);
-  const a = surface.getContext('2d'),
-    b = caustic.getContext('2d');
-  const map = a.createImageData(n, n),
-    net = b.createImageData(n, n);
+    surface = sheet(n, n);
+  const a = surface.getContext('2d');
+  const map = a.createImageData(n, n);
   // Periodic normal field. Reflection and refraction share their wave fronts.
   const waves = Float32Array.from({ length: n * 4 }, (_, i) => sin((TAU * i) / n));
   const si = (u) => waves[floor(1e6 * n + u * (n / TAU)) % n];
@@ -38,35 +35,30 @@ function makeSeaMaps() {
     map.data[k + 1] = 176 + 78 * reflection;
     map.data[k + 2] = 217 + 38 * reflection;
     map.data[k + 3] = 255 * reflection;
-    const r = clamp(0.47 * ray + 0.41 * lens + 3.5 * ray * lens);
-    net.data[k] = 91 + 155 * r;
-    net.data[k + 1] = 201 + 54 * r;
-    net.data[k + 2] = 218 + 32 * r;
-    net.data[k + 3] = 255 * r;
   }
   a.putImageData(map, 0, 0);
-  b.putImageData(net, 0, 0);
-  return (seaMaps = { surface, caustic });
+  return (seaMaps = { surface });
 }
 function seaLens(w, t) {
   const u = clamp(t / TL.SURFACE.jump);
-  return { sx: (0.201 - 0.091 * u) * w, sy: 81 - 61 * u, level: surfaceAt(t), u, t, w };
+  return { sx: (0.177 - 0.076 * u) * w, sy: 81 - 61 * u, level: surfaceAt(t), u, t, w };
 }
 function rippledPlane(cam) {
   const { sx, sy, u, t, w } = cam;
   const g = view,
-    { surface, caustic } = makeSeaMaps();
+    { surface } = makeSeaMaps();
   g.save();
   g.globalCompositeOperation = 'screen';
   {
     // Project the underside of the water by horizontal depth slices.
     const maxY = 316 - 145 * u;
-    const steps = quality < 0.61 ? 66 : 128;
+    const steps = quality < 0.61 ? 64 : 122;
 
     for (let j = 0; j < steps; j++) {
       const q = j / steps,
         h = 1 + maxY / steps;
       const y = maxY * q;
+      if (y + h < cam.level - 14) continue;
       const d = 1 / (1.19 - q),
         ix = (18 * t + 4 * d) % 420;
       const focus = exp(-(((y - sy) / 122) ** 2));
@@ -74,7 +66,7 @@ function rippledPlane(cam) {
       const scale = (0.7 + (0.3 * w) / 1660) * (1.58 - 0.94 * q);
       const width = 1460 * scale;
       const z = (403 * d - t * 46 + 12 * sin(13 * q + t) + 1280) % 634;
-      g.globalAlpha = (0.23 + 0.26 * focus) * S(0.998, 0.41, q);
+      g.globalAlpha = (0.31 + 0.28 * focus) * S(0.998, 0.41, q);
       let x0 = sx + (dx + ix) * scale;
       x0 -= width * ceil((x0 + w * 0.5) / width);
       for (let x = x0; x < w * 0.5; x += width)
@@ -108,32 +100,36 @@ function radiance(cam) {
     [a, b, c, d, e, f] = data;
   g.save();
   g.globalCompositeOperation = 'screen';
-  glow(g, sx, sy, 1180, [43, 156, 174], 0.37, 0.82);
-  glow(g, sx, sy, 877, seaGlass, 0.24, 0.37);
-  glow(g, sx, sy + 21, 456, [245, 239, 189], 0.26, 0.37);
-  const n = quality < 0.6 ? 21 : 35;
+  glow(g, sx, sy, 1070, [54, 158, 154], 0.38, 0.76);
+  glow(g, sx, sy, 777, seaGlass, 0.21, 0.37);
+  glow(g, sx, sy + 21, 408, [255, 226, 166], 0.33, 0.41);
+  // Clusters of shafts diverge from a shared slit of light. The broader
+  // cold light is scattered first, the narrower shafts refract at the edge.
+  const n = quality < 0.6 ? 18 : 30;
+  const drift = 0.082 * sin(1.79 * t);
   for (let i = 0; i < n; i++) {
     const j = 53872 + i;
-    const phi = 0.36 + 0.33 * (a[j] - 0.5) + 0.05 * sin(0.7 * t + 9 * c[j]);
-    const x = sx + (b[j] - 0.5) * min(1150, w * 0.72) + 39 * sin(0.85 * t + d[j] * 6);
-    const l = 672 + 409 * d[j];
+    const arc = (i % 6) / 5 - 0.5;
+    const phi = 0.42 - 0.64 * arc + 0.13 * (a[j] - 0.5) + drift;
+    const x = sx + (arc + 0.19 * (b[j] - 0.5)) * min(749, w * 0.48) + 16 * sin(t + d[j] * 6);
+    const l = 616 + 414 * d[j];
     g.save();
     g.translate(x, sy);
     g.rotate(phi);
-    const opacity = (0.037 + 0.082 * c[j]) * (0.7 + 0.29 * cos(6 * f[j] + 1.42 * t)) * (35 / n);
+    const opacity = (0.043 + 0.109 * c[j]) * (0.7 + 0.29 * cos(6 * f[j] + 1.42 * t)) * (30 / n);
     const size = 13 + 103 * e[j] ** 2;
-    glow(g, 0, 210, size, i % 3 ? seaGlass : balmy, opacity, l / size);
+    glow(g, 0, 202, size, abs(arc) < 0.16 ? balmy : seaGlass, opacity, l / size);
     if (i % 4 === 0) glow(g, 0, 293, 5, pearl, opacity * 0.48, l / 6);
     g.restore();
   }
-  glow(g, -sx * 0.76, 606, w * 0.43, [53, 142, 196], 0.19, 0.55);
+  glow(g, -sx * 0.9, 545, min(703, w * 0.47), [50, 152, 171], 0.23, 0.58);
   g.restore();
 }
 function suspended(cam, front) {
   const { sx, sy, u, t, w } = cam,
     g = view,
     [a, b, c, d, e, f, h] = data;
-  const n = front ? (quality < 0.62 ? 41 : 94) : quality < 0.62 ? 1140 : 2490;
+  const n = front ? (quality < 0.62 ? 35 : 79) : quality < 0.62 ? 1140 : 2270;
   g.save();
   g.globalCompositeOperation = 'screen';
   for (let i = 0; i < n; i++) {
@@ -145,9 +141,9 @@ function suspended(cam, front) {
       (((a[j] * 1.35 + 2.7 - t * 0.018 * speed) % 1.35) - 0.675) * w +
       23 * sin(t * 0.5 + 11 * z + 0.007 * y);
     if (y < cam.level - (front ? 36 : 0)) continue;
-    const near = 1 - S(10, 610, abs(x - sx + (y - sy) * 0.38));
+    const near = 1 - S(10, 610, abs(x - sx + (y - sy) * 0.49));
     const lum =
-      (0.4 + 0.6 * e[j]) * (0.37 + 0.45 * near) * (0.59 + 0.41 * sin(29 * a[j] + t * (0.66 + 2 * d[j])));
+      (0.4 + 0.6 * e[j]) * (0.31 + 0.65 * near) * (0.59 + 0.41 * sin(29 * a[j] + t * (0.66 + 2 * d[j])));
     if (!front) {
       let r = 0.82 + 3.6 * h[j] ** 4;
       dust(x, y, r * 1.57, r, -0.75, i % 6 ? pearl : apricot, lum * 1.23);
@@ -196,23 +192,27 @@ function silverFish(cam) {
       const angle = -0.22 + 0.28 * cos(bend + 0.7 * s) + 0.12 * sin(t * 4 + i);
       const flash = (0.5 + 0.5 * cos(4.2 * t - 7 * s + 2 * d[j])) ** 4;
       const body = (0.34 + 0.95 * e[j]) * depth * z * (group ? 0.76 : 1.17);
-      const beat = sin(12 * t - 14 * c[j]);
+      const beat = sin(14 * t - 14 * c[j]);
       g.save();
       g.translate(x, y);
       g.scale(sign * body, body);
       g.rotate(angle);
-      g.globalAlpha = gate(x / w, -0.5, -0.38, 0.38, 0.5) * (0.25 + 0.39 * depth);
-      g.fillStyle = flash > 0.71 ? '#ddf9f2' : group ? '#06283e' : '#77b6c3';
+      const vis = gate(x / w, -0.5, -0.38, 0.38, 0.5) * S(0, 32, y - cam.level);
+      g.globalAlpha = vis * (0.15 + 0.24 * depth + 0.23 * flash);
+      g.fillStyle = group ? '#1b5469' : '#8fcccb';
       g.beginPath();
-      g.moveTo(16, 0);
-      g.quadraticCurveTo(7, -6, -10, 0);
-      g.lineTo(-18, -4 + 3 * beat);
-      g.lineTo(-16, 4 + 2 * beat);
-      g.lineTo(-10, 0.49);
-      g.quadraticCurveTo(4, 5, 16, 0);
+      g.moveTo(17, 0);
+      g.quadraticCurveTo(7, -6, -9, 0.8 * beat);
+      g.lineTo(-20, -5 + 3 * beat);
+      g.lineTo(-16, 3 * beat);
+      g.lineTo(-19, 5 + 3 * beat);
+      g.lineTo(-9, 0.8 * beat + 1);
+      g.quadraticCurveTo(4, 6, 17, 0);
       g.fill();
       g.restore();
-      dust(x, y - 1, body * 16, body * 2.15, angle * sign, pearl, 0.14 + 0.64 * flash);
+      const angleWorld = angle * sign;
+      dust(x, y - 1, body * 15, body * 2.64, angleWorld, pearl, vis * (0.17 + 0.74 * flash));
+      dust(x + sign * 5 * body, y - 1, body * 6, body, angleWorld, balmy, vis * flash);
     }
   }
   g.restore();
@@ -221,7 +221,7 @@ function seaSequence(cam) {
   const { w } = cam,
     g = view;
   g.save();
-  g.fillStyle = grad(g, 0, 1000, ['#194b65', '#103e58', '#09293e', '#061833', '#060f23']);
+  g.fillStyle = grad(g, 0, 1000, ['#124652', '#0b374d', '#082845', '#091a34', '#080f28']);
   g.fillRect(-w / 2, 0, w, 1000);
   if (cam.level < 320) rippledPlane(cam);
   radiance(cam);

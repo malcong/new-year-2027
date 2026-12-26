@@ -19,7 +19,10 @@ main{opacity:0;transition:opacity .5s}
 .years:before,.years:after{content:"";width:3.6em;height:1px;background:linear-gradient(90deg,transparent,#efd290c4)}
 .years:after{transform:rotate(180deg)}
 .years svg{width:.85em;height:.97em;fill:#ffe8b3;transform:translate(-.1em)}
-h1{margin:.48em 0 0;padding-left:.13em;font:normal min(4.55vw,8.02vh)/1.5 Poem,serif;letter-spacing:.165em;text-shadow:0 2px 18px #152e4c,0 0 1em #bfe9ff55}
+h1{margin:.24em 0 0;padding-left:.13em;font:normal min(4.98vw,8.85vh)/1.27 Brush,Poem,serif;letter-spacing:.145em;color:#fff4db;text-shadow:0 2px 14px #0b1323,0 0 .61em #fbc4733d}
+.years svg{animation:glint 4.8s ease-in-out infinite}
+@keyframes glint{50%{filter:drop-shadow(0 0 .38em #ffc986);transform:translate(-.1em) scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.years svg{animation:none}}
 #actions{position:absolute;bottom:10%;display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.45vw,30px);width:100%;font-size:clamp(15px,min(1.28vw,2.26vh),24px)}
 button{cursor:pointer;font:inherit;border:none;display:inline-flex;align-items:center;justify-content:center;gap:.65em;background:#04163461;border:1px solid #cce4ff55;color:inherit;border-radius:4em;transition:background .2s,box-shadow .25s,transform .2s;touch-action:manipulation}
 button:active{transform:scale(.97)}
@@ -64,7 +67,7 @@ button.gold::before{content:"";position:absolute;inset:0;border-radius:inherit;p
 @keyframes shine{0%,12%{background-position:105% 0}80%,100%{background-position:-5% 0}}
 @media(hover:hover){button.gold:hover{background-color:#a95e3b94;box-shadow:0 0 24px #f6bc6850}}
 #cover{background:linear-gradient(0deg,#040918bb,transparent 28%);transition:opacity .48s}
-#heading{top:13.8%}h1{font-size:min(4.4vw,7.65vh);margin-top:.4em}
+#heading{top:13.45%}
 #inscription{font:clamp(14px,min(2.5vh,2.5vw),26px) Poem,serif;color:#ffdfb3;letter-spacing:.14em;margin-top:.65em;text-shadow:0 0 8px #06030c,0 0 14px #130710}
 #customize{position:absolute;bottom:2.35vh;left:50%;transform:translateX(-50%);color:#ffe5c4d9;font-size:clamp(13px,1.98vh,20px);padding:.6em 1em;letter-spacing:.14em}
 button.ghost{border:0;background:transparent;backdrop-filter:none;text-shadow:0 1px 6px #040613}
@@ -111,7 +114,7 @@ dialog[open]{position:fixed;inset:0;margin:auto;z-index:8}
 #saveView a{color:var(--gold)}
 #saveView button{font-size:14px;margin:.1em auto}
 @media(max-aspect-ratio:1/1){
- #heading{top:21%}h1{font-size:8.1vw;letter-spacing:.083em;margin-top:.64em}
+ #heading{top:21%}h1{font-size:9.4vw;letter-spacing:.108em;margin-top:.47em}
  #inscription{font-size:min(3.4vw,2.39vh);margin-top:1em}
  #customize{bottom:8%}
  #endActions{flex-wrap:wrap;width:92%;left:4%;bottom:8%;gap:10px}
@@ -154,11 +157,12 @@ button:disabled{opacity:.34;cursor:default}
 @media(max-width:600px){
  #extras button{padding-inline:.95em}
 }
-@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#echo{top:58%}#heading{top:19%}#endActions{bottom:9%}}
+@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#echo{top:65%}#heading{top:18.2%}#endActions{bottom:9%}}
 @media(max-height:470px) and (min-aspect-ratio:1/1){#extras{bottom:0}#actions{bottom:12%}#echo{top:77%}#quality{bottom:1%}}
 @media(max-width:555px) and (min-aspect-ratio:1/1){#endActions button{padding-inline:.6em;font-size:13px}#endSeal{top:18%}}
 @media(max-height:370px) and (min-aspect-ratio:1/1){#echo{top:74%}}
-@media(max-aspect-ratio:1/1) and (max-height:530px){#echo{top:53%}#endActions{bottom:3%;gap:6px}#endActions button{font-size:13px}}
+@media(max-aspect-ratio:1/1) and (max-height:530px){#echo{top:66%}#endActions{bottom:3%;gap:6px}#endActions button{font-size:13px}}
+@media(max-aspect-ratio:1/1) and (max-height:390px){#endActions #save{min-width:auto;margin:0}#endActions button{padding-inline:.48em;min-height:32px;font-size:12px}#endActions{width:100%;left:0}#echo{font-size:12px}}
 </style>
 <body>
 <main>

@@ -1,137 +1,118 @@
-// The visual and audio cues share salvos.json.
-// Cinnabar peony, willow, moon silver, rose, and blue-green brocade.
+// The visual and audio cues share salvos.json. Each mineral has a cooler
+// outer flame and a warmer incandescent centre.
 const powders = [
-  [226, 51, 41],
-  [255, 159, 51],
-  [128, 201, 255],
-  [249, 64, 128],
-  [41, 221, 182],
-  [157, 101, 248],
-  [72, 135, 246],
-  [239, 88, 174],
-  [168, 219, 81],
+  [238, 46, 24], [255, 134, 35], [119, 191, 246],
+  [245, 60, 94], [24, 211, 164], [148, 82, 232],
+  [57, 128, 231], [222, 77, 158], [119, 205, 130],
 ];
 const coals = [
-  [255, 168, 78],
-  [255, 224, 137],
-  [182, 238, 255],
-  [255, 150, 116],
-  [118, 239, 204],
-  [243, 161, 252],
-  [90, 226, 252],
-  [253, 183, 235],
-  [255, 221, 93],
+  [255, 167, 65], [255, 214, 128], [192, 238, 255],
+  [255, 164, 97], [130, 237, 204], [245, 154, 219],
+  [144, 223, 248], [255, 173, 207], [255, 215, 107],
 ];
-// Approximate a spherical shell with a golden-angle distribution. A time
-// sample of each trajectory is also the origin of the fine falling ash.
+
+// Evaluate every star from its launch time. A shutter samples a short
+// section of its trajectory so a low frame rate still shows continuous arcs.
 function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 0) {
   if (age < 0 || age >= life || alpha < 0.009) return;
   const [a, b, c, d, e, f, h, l] = data;
-  const willow = type === 1;
-  const z = min(1.1, sqrt(r / 192));
+  const willow = type === 1, palm = type === 4, silver = type === 2;
   const seed = (key * 419 + lightSeed) % 56000;
-  const count = small
-    ? 24
-    : rank === 2
-      ? 39
-      : rank === 1
-        ? 74
-        : floor((78 + r * 0.32) * (willow ? 1.14 : 1));
-  const n = ceil(count * sqrt(quality));
-  const sections = small ? 3 : rank === 2 ? 4 : rank === 1 ? 6 : quality < 0.62 ? 7 : 12;
-  const powder = powders[type],
-    gold = coals[type];
-  const u = age / life,
-    pop = (1 - S(0, 0.32, u)) * alpha;
+  const hero = !small && rank === 0 && r > 84;
+  const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality);
+  const count = small ? 22 : rank === 2 ? 33 : rank === 1 ? 61 :
+    floor((69 + r * 0.39) * (willow ? 1.08 : 1));
+  const n = ceil(count * fidelity);
+  const sections = small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
+  const powder = powders[type], gold = coals[type];
+  const u = age / life, pop = S(0.19, 0, u) * alpha;
   const g = view;
   if (!small) {
-    // The flash lights the smoke first, then the individual embers persist.
-    glow(g, x, y, r * (0.8 + u), powder, alpha * (0.27 * (1 - u) ** 1.6 + 0.23 * pop), 0.91);
-    glow(g, x, y, r * 0.44, gold, 0.65 * pop);
-    if (u < 0.23) north(g, x, y, z * 42, ivory, pop, 0.13);
-  } else if (pop > 0.01) dust(x, y, 42 * z, 42 * z, 0, gold, 0.96 * pop);
-  const reach = willow ? 4.2 : 5.6;
-  const silver = type === 2,
-    palm = type === 4;
-  const windward = seed % 2 ? 1 : -1;
-  const weight = small ? 1.17 : 1.64;
+    const aura = alpha * (0.22 * (1 - u) ** 2 + 0.18 * pop);
+    glow(g, x, y, r * (0.8 + u), powder, aura, 0.9);
+    if (pop > 0.015) {
+      dust(x, y, r * 0.48, r * 0.39, 0, gold, pop * 0.62);
+      dust(x, y, r * 0.24, r * 0.12, 0, ivory, pop * 1.2);
+      if (hero) north(g, x, y, 25 * z, ivory, pop, 0.12);
+    }
+  } else if (pop > 0.01) dust(x, y, 34 * z, 34 * z, 0, gold, pop * 0.82);
+  const wind = r * (0.064 + 0.076 * h[seed]);
+  const pitch = TAU * e[seed];
+  const families = 9 + floor(4 * c[seed]);
+  const reach = willow ? 4.1 : palm ? 4.8 : 5.9;
+  const linger = willow ? 0.44 : palm ? 0.31 : hero ? 0.265 : 0.187;
+  const width = (small ? 0.94 : 0.84 + 0.28 * z) / fidelity;
+  const gain = alpha * (small ? 1.12 : hero ? 1.78 : 1.35);
   for (let i = 0; i < n; i++) {
     const j = seed + i;
-    const span = (willow ? 0.71 : 0.54) + (willow ? 0.29 : 0.46) * d[j],
-      p = u / span;
+    const span = willow ? 0.76 + 0.24 * d[j] : 0.57 + 0.43 * d[j];
+    const p = u / span;
     if (p >= 1) continue;
     const inner = i % 5 === 1;
-    const theta =
-      palm && !inner
-        ? ((i % 12) * TAU) / 12 + 0.115 * (c[j] - 0.5) + TAU * e[seed]
-        : i * GOLD + 6.28 * e[seed] + 0.086 * (c[j] - 0.5);
-    const depth = (2 * (i + 0.5)) / n - 1;
-    const rad =
-      r *
-      (silver && !inner ? 0.98 : sqrt(1 - depth * depth)) *
-      (inner ? 0.54 : 0.94) *
-      (silver ? 0.94 + 0.1 * b[j] : 0.85 + 0.32 * b[j]);
-    const vx = cos(theta) * rad,
-      vy = sin(theta) * rad * 0.97;
-    const gravity = r * (willow ? 1.53 : palm ? 0.92 : 0.67) * (0.64 + 0.65 * f[j]);
+    const theta = palm && !inner
+      ? ((i % families) * TAU) / families + 0.12 * (c[j] - 0.5) + pitch
+      : i * GOLD + pitch + 0.078 * (c[j] - 0.5);
+    const front = 2 * l[j] - 1;
+    const perspective = 1 + 0.135 * front;
+    const plane = silver || palm ? 0.32 : 0.95;
+    const rad = r * sqrt(1 - plane * front * front) * perspective *
+      (inner ? 0.46 : 1.03) * (0.876 + 0.224 * b[j]);
+    const vx = cos(theta) * rad, vy = sin(theta) * rad * 0.965;
+    const gravity = r * (willow ? 1.28 : palm ? 0.99 : 0.68) * (0.66 + 0.61 * f[j]);
     const hue = inner ? gold : powder;
-    const wind = 0.091 + 0.078 * l[j];
-    const bright = alpha * weight * (0.43 + 0.77 * a[j]) * S(1, 0.55, p);
-    const fall = willow ? 0.362 : palm ? 0.244 : 0.169;
-    const trail = min(u, fall * (0.56 + 0.92 * h[j]));
-    let prevX = 0,
-      prevY = 0;
-    for (let k = 0; k <= sections; k++) {
-      const back = k / sections;
-      const time = u - trail * back;
-      const boom = 1 - exp(-reach * time);
-      const X = x + vx * boom + r * wind * time * time * windward;
-      const Y = y + vy * boom + gravity * time * time;
-      if (k === 0) {
-        const s = ((small ? 1.36 : 1.21 + 1.17 * z) * (1 + 0.7 * b[j])) / sqrt(quality);
-        const flicker = 0.69 + 0.31 * cos(26 * age + a[j] * 49);
-        const light = bright * (0.72 + flicker) * 1.32;
-        dust(X, Y, s * 1.26, s, theta, inner || i % 12 === 0 ? ivory : powder, light);
-        if (!small) dust(X, Y, s * 5.7, s * 4.65, theta, hue, light * (small ? 0.24 : 0.27));
+    const bright = gain * (0.48 + 0.64 * a[j]) * (1 + 0.33 * front) * S(1, 0.49, p);
+    const trail = min(u * 0.92, linger * (0.73 + 0.74 * h[j]));
+    const thick = width * (1.23 + 0.88 * e[j]) * perspective;
+    // Multiplicative recurrence tabulates drag with two exponentials per
+    // trajectory, independent of the number of samples along the tail.
+    const step = trail / sections, ratio = exp(reach * step);
+    let drag = exp(-reach * u), prevX = 0, prevY = 0;
+    for (let k = 0; k <= sections; k++, drag *= ratio) {
+      const time = u - step * k;
+      const X = x + vx * (1 - drag) + wind * time * time;
+      const Y = y + vy * (1 - drag) + gravity * time * time;
+      // Leave a gap of dark air above the water. Late willow tips lose
+      // their heat first, while their earlier, higher sparks remain visible.
+      const heat = Y < 580 ? 1 : S(715, 580, Y);
+      if (!k) {
+        const s = width * (small ? 1.37 : 1.41 + 1.05 * z) * (0.85 + 0.53 * b[j]);
+        const flicker = cos((17 + 13 * e[j]) * age + a[j] * 49);
+        const light = bright * heat * (1.64 + 0.61 * flicker);
+        const head = inner || i % 11 === 0 ? ivory : hue;
+        dust(X, Y, s * 1.62, s, theta, head, light);
+        if (!small) dust(X, Y, s * 5, s * 4, theta, hue, light * 0.205);
+        if (hero && i % 3 === 0 && u > 0.26) {
+          // Short branching crackle. Children inherit the parent's momentum.
+          const split = u - (0.26 + 0.28 * c[j]);
+          const bloom = gate(split, 0, 0.035, 0.063, 0.28);
+          if (bloom > 0) {
+            const spread = r * 0.18 * (1 - exp(-11 * split));
+            for (let m = 0; m < 5; m++) {
+              const q = j + 429 * m;
+              const sub = TAU * f[q];
+              dust(X + spread * cos(sub), Y + spread * sin(sub) + r * split * split,
+                s * 2.08, s * 0.78, sub, m % 3 ? gold : ivory, light * bloom * h[q]);
+            }
+          }
+        }
       } else {
-        const dx = prevX - X,
-          dy = prevY - Y;
-        const q = 1 - back * 0.93;
-        const ix = j + 343 * k;
-        const shine = bright * q * (willow ? 0.92 : 0.66) * (0.5 + 0.77 * d[ix]);
-        const t = Math.atan2(dy, dx);
-        const length = sqrt(dx * dx + dy * dy);
-        const thick = (small ? 1.05 : 1.82 * (0.82 + 0.68 * e[j])) / sqrt(quality);
-        dust(
-          (prevX + X) * 0.5,
-          (prevY + Y) * 0.5,
-          1.45 + length * 1.06,
-          thick,
-          t,
-          k > sections * 0.7 ? gold : hue,
-          shine,
-        );
-        if (!small && c[ix] > 0.48) {
-          const spark = thick * (0.67 + 1.4 * f[ix]);
-          dust(
-            X + back * (b[ix] - 0.5) * 9,
-            Y + back * back * 19 * h[ix],
-            spark * 1.5,
-            spark,
-            t,
-            gold,
-            shine * 1.65,
-          );
-          if (willow && h[ix] > 0.55)
-            dust(
-              X + 22 * (c[ix] - 0.5),
-              Y + 111 * f[ix] * time + 7,
-              spark * 0.81,
-              spark * 1.32,
-              t,
-              ivory,
-              bright * (0.46 + 0.38 * cos(age * 12 + 128 * f[ix])),
-            );
+        const dx = prevX - X, dy = prevY - Y;
+        const back = k / sections, ix = j + 343 * k;
+        const t = Math.atan2(dy, dx), length = sqrt(dx * dx + dy * dy);
+        // Fade close-spaced samples near the apex instead of burning them white.
+        const exposure = min(1, length * 0.37 + 0.075) * S(0, 0.077, time);
+        const shine = bright * (1 - 0.91 * back) * (willow ? 1.34 : 1.04) *
+          (0.54 + 0.64 * d[ix]) * exposure * heat;
+        dust((prevX + X) * 0.5, (prevY + Y) * 0.5, 0.74 + length * 1.22,
+          thick * (1 - 0.42 * back), t, back > 0.61 ? gold : hue, shine);
+        if (!small && c[ix] > 0.58) {
+          const spark = thick * (0.55 + 1.06 * f[ix]);
+          dust(X + back * (b[ix] - 0.5) * 12, Y + back * back * 21 * h[ix],
+            spark * 1.53, spark, t, gold, shine * 1.91);
+          if (willow && h[ix] > 0.54)
+            dust(X + 23 * (c[ix] - 0.5), Y + 134 * f[ix] * time * time + 8,
+              spark * 0.8, spark * 1.58, 0.113, ivory,
+              bright * heat * (0.47 + 0.45 * cos(age * 15 + 128 * f[ix])));
         }
       }
       prevX = X;
@@ -210,10 +191,10 @@ function fireYear(w, dt) {
       const twinkle = (0.5 + 0.5 * cos(8.4 * age + TAU * l[j])) ** 3;
       const s = width * (1.65 + 3.06 * b[j] ** 3 + 1.06 * twinkle);
       const power =
-        S(0, 0.12, age) * (0.47 + 1.23 * twinkle + 0.5 * d[j]) * (1 - loose) * (0.94 - 0.51 * f[j] ** 5);
+        S(0, 0.12, age) * (0.51 + 1.24 * twinkle + 0.55 * d[j]) * (1 - loose) * (0.94 - 0.51 * f[j] ** 5);
       const ink = i % 5 === 0 ? ivory : i % 4 === 0 ? nectar : i % 9 === 0 ? blush : warm;
       dust(x, y, s * (1.07 + 1.12 * loose + 1.7 * (1 - settle)), s, angle, ink, power);
-      if (i % 9 === 0) dust(x, y, s * 6, s * 4, angle, nectar, 0.17 * power);
+      if (i % 9 === 0) dust(x, y, s * 6, s * 4, angle, nectar, 0.19 * power);
       if (i % 174 === 5 && twinkle > 0.58) north(g, x, y, 12 * width, ivory, 0.55 * twinkle * power);
     }
   }

@@ -179,15 +179,49 @@ function smith(dt) {
     if (i % 6 === 0) dust(x, y, length * 2, 13, angle, nectar, lum * 0.31);
   }
 }
-function frame(t, cover = false, waitPull = 0, still = false) {
+// The same four-point light seen between the years on the cover contracts
+// to a pin, then travels down its own reflection at midnight.
+function midnightStar(g, w, dt) {
+  if (dt < -TL.BREATH - 0.16 || dt > 1.32) return;
+  const pull = S(-TL.BREATH - 0.08, -0.15, dt);
+  const dark = gate(dt, -TL.BREATH - 0.16, -0.29, -0.032, 0.041);
+  const strike = gate(dt, -0.04, 0.019, 0.036, 0.38);
+  const tail = S(1.32, 0.22, dt);
+  const gage = min(1, w / 1320);
+  g.save();
+  g.fillStyle = tint([3, 7, 21], 0.935 * dark);
+  g.fillRect(-w / 2, 0, w, 1000);
+  g.globalCompositeOperation = 'screen';
+  const core = pull * S(0.55, 0.02, dt);
+  const size = (11 + 18 * S(-0.11, -0.52, dt) + 31 * strike) * (0.68 + 0.32 * gage);
+  const swell = 0.31 * pull + 0.69 * strike;
+  glow(g, 0, 417, 99 + 411 * strike, [248, 114, 39], core * swell, 0.87);
+  glow(g, 0, 417, 80 + 549 * swell, ivory, 0.65 * core, 0.015);
+  north(g, 0, 417, size, paleGold, core);
+  const progress = S(-0.012, 0.69, dt);
+  const reflected = (0.35 * pull + 0.65 * S(-0.07, 0.061, dt)) * tail;
+  glow(g, 0, 729, 82 + 276 * progress, honey, reflected * 0.53, 0.18);
+  const [a, b, c, d] = data;
+  g.fillStyle = '#ffe2a5';
+  for (let i = 0; i < 670 * quality; ++i) {
+    const z = b[i] * b[i];
+    const k = 1 - abs(z - progress) * 3;
+    const x = (a[i] - 0.5) * (28 + 233 * z + 500 * progress) * (0.14 + d[i] ** 2) * gage;
+    const y = 739 + 269 * z;
+    g.globalAlpha = reflected * (0.38 + max(0, k) * 0.62) * (0.6 + 0.4 * sin(190 * z + 15 * dt + d[i] * 9));
+    g.fillRect(x, y, (1.2 + 13 * c[i]) * (0.46 + 3 * z), 1 + d[i] * 2);
+  }
+  g.restore();
+}
+
+function frame(t, cover = false, waitPull = 0, still = false, print = false) {
   const p = preTime(t),
     scene = t + TL.CUT - TL.LEAD,
     dt = t - TL.ZERO,
     w = aspect * 1000;
   const g = view;
-  let red = gate(dt, -0.01, 0.22, 0.48, 4.22) * 0.63;
-  let shade = mix(0.17, 0.79, S(22, 27, p)) + 0.13 * S(1, 5, dt);
-  let eclipse = dt < 0 ? S(-TL.BREATH - 0.16, -TL.BREATH + 0.12, dt) : 0;
+  const red = gate(dt, -0.01, 0.22, 0.48, 3.65) * 0.59;
+  const shade = mix(0.31, 0.74, S(22, 27, p)) + 0.13 * S(1, 5, dt);
 
   const center = 0;
   const heart = t - TL.COUNT_IN - floor(t - TL.COUNT_IN);
@@ -205,14 +239,15 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.restore();
     return;
   }
-  sky(w, scene, dt < 0 ? mix(0.63, shade, S(7.4, 10, t)) : shade, red, false);
+  sky(w, scene, dt < 0 ? mix(0.63, shade, S(7.4, 10, t)) : shade, red);
   splats.begin(w);
+  g.save();
   if (dt > 0 && dt < 0.42) {
     let tremor = 1 - S(0, 0.42, dt);
     g.translate(4 * sin(dt * 101) * tremor, 5 * cos(dt * 83) * tremor);
   }
   if (dt < 0) {
-    let v = p - TL.CUT;
+    const v = p - TL.CUT;
     if (t < TL.PEN.old[0] + 0.42) firstLeap(w, t, 733);
     if (t >= TL.LEAD) {
       preludeLight(w, p, t);
@@ -234,6 +269,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     greeting(w, dt);
   }
   splats.flush();
+  g.restore();
   lake(w, scene, red, center, pulse);
   if (dt < 0) {
     if (t < TL.PEN.old[0]) openingRipples(w, t);
@@ -243,17 +279,13 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     const u = dt / TL.FLASH;
     g.save();
     g.globalCompositeOperation = 'screen';
-    glow(g, 0, 417, 210 + 1460 * sqrt(u), warm, 0.88 * (1 - u));
+    glow(g, 0, 417, 210 + 1460 * sqrt(u), warm, 0.62 * (1 - u));
     glow(g, 0, 417, 111 + 465 * u, ivory, 1 - u);
     g.restore();
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
-  if (eclipse > 0) {
-    g.fillStyle = tint([2, 6, 10], eclipse);
-    g.fillRect(-w / 2, 0, w, 1000);
-    glow(g, 0, 417, 88, ivory, eclipse * 0.66);
-    oval(g, 0, 417, 5, 5, tint(ivory, eclipse));
-  }
+  midnightStar(g, w, dt);
+  if (!print) newYearMark(g, w, dt);
   g.restore();
   if (!still) {
     lettering(t);
@@ -263,9 +295,16 @@ function frame(t, cover = false, waitPull = 0, still = false) {
 function pushFromCover(g, w, t) {
   let v = S(0, TL.PUSH, t);
   if (arrival) {
-    let z = 1 + 0.48 * v;
+    const lens = seaLens(w, t);
+    const y = galaxyCenter(w, coverTime);
+    const z = 1 + 1.56 * v;
+    const focus = S(0, 0.84, t / TL.PUSH);
+    const offset = mix(y, lens.sy, focus) - y * z;
     g.globalAlpha = 1 - v;
-    g.drawImage(arrival, -w * z * 0.5, 521 * (1 - z) - 64 * v, w * z, 1000 * z);
+    g.drawImage(arrival, lens.sx * focus - w * z * 0.5, offset, w * z, 1000 * z);
+    g.globalAlpha = 0.53 * sin(v * PI);
+    g.globalCompositeOperation = 'screen';
+    glow(g, lens.sx * focus, y * z + offset, min(w, 632), pearl, 0.49, 0.31);
   } else {
     g.fillStyle = tint([1, 7, 17], 0.91 * (1 - v));
     g.fillRect(-w / 2, 0, w, 1000);

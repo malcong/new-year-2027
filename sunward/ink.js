@@ -55,33 +55,67 @@ function pine(g, x, y, size, r, col) {
 let painting = null;
 function landscape(w) {
   if (painting && abs(painting.w - w) < 4) return painting;
-  let r = rng(427),
+  const r = rng(427),
     ss = min(1.52, 3160 / w),
-    C = sheet(w * ss, 750 * ss),
-    g = C.getContext('2d');
+    C = sheet(w * ss, 750 * ss);
+  let g = C.getContext('2d');
   g.scale(ss, ss);
   g.translate(w / 2, 0);
-  let left = -w / 2;
-  g.fillStyle = grad(g, 0, 738, ['#051427', '#102c43', '#25536a', '#83abac', '#ffcf9b']);
+  const left = -w / 2;
+  g.fillStyle = grad(g, 0, 745, ['#040d22', '#0b213d', '#18465e', '#558187', '#efb779']);
   g.fillRect(left, 0, w, 750);
-  glow(g, 0, 565, w * 0.46, [255, 210, 149], 0.5, 0.33);
+  glow(g, 0, 625, min(w * 0.56, 908), [255, 202, 132], 0.44, 0.31);
+  // A distant arm of the opening spiral lies obliquely behind the valley.
+  // Keep its grain locked to the sky, independent of the moving water.
+  const veil = sheet(min(1200, ceil(w * 0.62)), 460);
+  const vg = veil.getContext('2d'), stars = vg.createImageData(veil.width, veil.height);
+  for (let j = 0, i = 0; j < veil.height; ++j) {
+    for (let k = 0; k < veil.width; ++k, i += 4) {
+      const x = (k / veil.width - 0.5) * w / 1000, y = j / veil.height * 0.75;
+      const v = y - 0.212 - 0.38 * x - 0.104 * sin(4.14 * x + 0.45);
+      const m = filament(3.6 * x + 33, 6.3 * v - 9);
+      const f = filament(x * 9 - 11, 14 * v + 3.3 * m);
+      const dy = v + 0.14 * (m - 0.5) + 0.061 * (f - 0.5);
+      const ridge = exp(-dy * dy * 92);
+      const dust = 0.47 + 0.53 * sin(17 * x - 2 * f);
+      const gain = (0.22 + 0.93 * f * f) * (0.36 + 1.22 * m * m) * (0.81 + 0.23 * dust);
+      stars.data[i] = 89 + 81 * dust;
+      stars.data[i + 1] = 171 + 22 * m;
+      stars.data[i + 2] = 207 + 36 * f;
+      stars.data[i + 3] = 255 * gain * (0.43 * ridge + 0.32 * exp(-abs(dy + 0.03) * 82));
+    }
+  }
+  vg.putImageData(stars, 0, 0);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.drawImage(veil, left, 0, w, 750);
+  const random = rng(7418);
+  for (let i = 0; i < min(19200, 10 * w); ++i) {
+    const x = (random() - 0.5) * w;
+    const y = 212 + 0.38 * x + 104 * sin(0.00414 * x + 0.45) +
+      (random() + random() + random() - 1.5) * (95 + 155 * random());
+    const grain = random(), a = random();
+    const rad = 0.8 + 2.1 * a ** 13;
+    g.globalAlpha = (0.12 + 0.58 * grain ** 4) * (0.67 + 0.26 * sin(0.022 * x + y * 0.035));
+    g.fillStyle = i % 4 ? '#accbe6' : '#ffda9b';
+    g.fillRect(x, y, rad, rad);
+  }
+  g.restore();
   for (let i = 0; i < 2700; i++) {
     let x = (r() - 0.5) * w,
       y = r() * 570,
       k = r();
-    oval(g, x, y, 0.3 + 1.35 * k ** 6, 0.3 + 1.35 * k ** 6, tint(ivory, r() * 0.65 * (0.8 - y / 900)));
+    oval(g, x, y, 0.3 + 1.35 * k ** 6, 0.3 + 1.35 * k ** 6, tint(ivory, r() * 0.72 * (0.8 - y / 900)));
   }
-  // Keep a transparent cutout of the mountains, including brushwork and pines.
-  const ground = sheet(C.width, C.height),
-    layer = ground.getContext('2d');
-  layer.drawImage(C, 0, 0);
-  g.save();
-  g.resetTransform();
-  g.clearRect(0, 0, C.width, C.height);
-  g.restore();
+  // The two transparent ridge plates are cropped to the bottom of the sky.
+  const ranges = [sheet(C.width, ceil(490 * ss)), sheet(C.width, ceil(490 * ss))];
   // Fractal ridges, decreasing atmospheric perspective, dry brush striations.
-  let ink = ['#729397', '#4b7883', '#346075', '#1c465b', '#102e41', '#06192b'];
+  const ink = ['#60818b', '#375d71', '#23465d', '#153448', '#0a2035', '#051328'];
   for (let j = 0; j < 6; j++) {
+    if (j === 0 || j === 4) {
+      g = ranges[j === 0 ? 0 : 1].getContext('2d');
+      g.setTransform(ss, 0, 0, ss, ss * w / 2, -260 * ss);
+    }
     let grid = 2048,
       points = new Float32Array(grid + 1);
     function subdivide(l, b, amp) {
@@ -123,19 +157,19 @@ function landscape(w) {
     for (let i = 0; i <= grid; i++) g.lineTo(left + i * step, points[i]);
     g.lineTo(w / 2, 750);
     g.closePath();
-    g.fillStyle = grad(g, 330, 752, [c, c, j < 4 ? '#a7b5aa' : c]);
+    g.fillStyle = grad(g, 330, 752, [c, c, j < 4 ? '#7d9b99' : c]);
     g.fill();
     g.clip();
     for (let i = 0; i < 2600; i++) {
       let l = floor(r() * grid),
         x = left + l * step,
         y = points[l] - 2,
-        f = 0.7 + r() * 98;
+        f = 0.7 + r() ** 1.6 * 87;
       g.fillStyle = r() > 0.37 ? '#00152410' : '#f5f4d507';
       let angle = (x > 0 ? -1 : 1) * 0.52 + 0.25 * cos(x * 0.026 + j);
       g.beginPath();
       g.moveTo(x, y);
-      g.lineTo(x + f * angle, y + f);
+      g.quadraticCurveTo(x + f * angle * 0.45 + 5 * sin(i), y + f * 0.62, x + f * angle, y + f);
       g.lineTo(x + r() * 12, y);
       g.fill();
     }
@@ -150,7 +184,7 @@ function landscape(w) {
         0.05 + r() * 0.055,
       );
     if (j < 4) {
-      g.fillStyle = grad(g, 526 + 26 * j, 737, [c + '00', '#bfc4ac71', '#cee0c5be']);
+      g.fillStyle = grad(g, 526 + 26 * j, 737, [c + '00', '#90aaac52', '#b1c1b099']);
       g.fillRect(left, 330, w, 420);
     }
     g.restore();
@@ -158,14 +192,14 @@ function landscape(w) {
       for (let i = 0; i < 105; i++) {
         let l = floor(r() * grid),
           x = left + l * step;
-        if (abs(x) < w * 0.13) continue;
+        if (abs(x) < w * 0.13 || points[l] > 734) continue;
         pine(g, x, points[l] + 4, 6 + r() ** 3 * 30, r, c);
       }
     }
     if (j > 1) {
       for (let i = 1; i < grid; i++)
         if (points[i] > points[i - 1] && r() < 0.55) {
-          g.fillStyle = '#ffd98e6e';
+          g.fillStyle = '#ffd98e66';
           g.fillRect(left + i * step, points[i], step * 1.3, r() * 2 + 0.5);
         }
     }
@@ -175,91 +209,61 @@ function landscape(w) {
     g.scale(side, 1);
     let size = min(w * 0.25, 425),
       x = w * 0.5;
-    g.fillStyle = '#061522';
+    g.fillStyle = '#050f22';
     g.beginPath();
-    g.moveTo(x, 606);
-    g.bezierCurveTo(x - size * 0.39, 648, x - size * 0.23, 689, x - size * 0.9, 710);
+    const bank = u => 604 + 120 * sqrt(u) + 13 * u +
+      7 * sin(14 * u + 1.2 * side) + 3 * sin(47 * u) + 2 * cos(89 * u + side);
+    for (let i = 0; i <= 240; ++i) {
+      const u = i / 240;
+      g.lineTo(x - size * u, bank(u) + 1.7 * cos(13.5 * i));
+    }
     g.lineTo(x - size, 750);
     g.lineTo(x, 750);
     g.fill();
     for (let i = 0; i < 24; i++) {
-      let u = r() * 0.7;
-      pine(g, x - size * u, 636 + 131 * sqrt(u), size * (0.1 + r() * 0.19) * (1.1 - u), r, '#061522');
+      let u = r() * 0.9;
+      pine(g, x - size * u, bank(u) + 5, size * (0.075 + r() * 0.16) * (1.1 - u), r, '#050f22');
     }
     g.restore();
   }
-  const ridge = sheet(C.width, C.height),
-    rock = ridge.getContext('2d');
-  rock.drawImage(C, 0, 0);
-  rock.globalCompositeOperation = 'source-atop';
-  rock.fillStyle = 'rgba(4,13,29,.68)';
-  rock.fillRect(0, 0, C.width, C.height);
-  g.save();
-  g.resetTransform();
-  g.globalCompositeOperation = 'destination-over';
-  g.drawImage(ground, 0, 0);
-  g.restore();
-  // A faint tooth to the paper, fixed in object space.
-  let pixels = g.getImageData(0, 0, C.width, C.height),
-    d = pixels.data;
-  for (let j = 0; j < d.length; j += 4) {
-    let v = 7 * (r() - 0.5);
-    d[j] += v;
-    d[j + 1] += v;
-    d[j + 2] += v;
-  }
-  g.putImageData(pixels, 0, 0);
-  painting = { w, C, ridge };
+  painting = { w, layers: [C, ...ranges], preview: [] };
   return painting;
 }
-function skyImage(w, ridge) {
-  const plate = landscape(w);
-  const img = ridge ? plate.ridge : plate.C;
-  if (quality >= 0.6) return img;
-  let cache = ridge ? 'smallRidge' : 'smallSky';
-  if (!plate[cache] || plate[cache].width !== screenCanvas.width) {
-    const small = sheet(screenCanvas.width, screenCanvas.height * 0.75);
-    small.getContext('2d').drawImage(img, 0, 0, small.width, small.height);
-    plate[cache] = small;
+function skyImage(w, depth) {
+  const { layers, preview } = landscape(w);
+  const image = layers[depth];
+  if (quality >= 0.6) return image;
+  const width = screenCanvas.width;
+  if (!preview[depth] || preview[depth].width !== width) {
+    const small = sheet(width, ceil(screenCanvas.height * (depth === 0 ? 0.75 : 0.49)));
+    small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
+    preview[depth] = small;
   }
-  return plate[cache];
+  return preview[depth];
 }
-function sky(w, t, shade, red, cover) {
-  let g = view,
-    img = skyImage(w, false);
-  let z = 1.04 + 0.036 * sin(0.27 * t);
-  g.fillStyle = '#061727';
-  g.fillRect(-w * 0.5, 0, w, 1000);
-  g.drawImage(img, -w * z * 0.5, 735 * (1 - z), w * z, 750 * z);
-  g.fillStyle = tint([3, 14, 29], shade);
+function sky(w, t, shade, red) {
+  const g = view, local = t - TL.CUT + TL.LEAD, dt = local - TL.ZERO;
+  const night = S(0.15, 2.4, dt);
+  const n = floor(local - TL.COUNT_IN);
+  const steps = n < 0 ? 0 : min(TL.COUNTDOWN_SEC, n + S(0, 0.65, local - TL.COUNT_IN - n));
+  const breathe = 0.42 + 0.35 * sin(0.57 * local - 0.88) + 0.15 * cos(0.27 * local);
+  const push = 0.015 * breathe + (0.011 * steps) * S(0.56, -0.08, dt);
+  const pan = sin(0.37 * local - 0.42);
+  const z = 1.018 + push * 0.28;
+  g.drawImage(skyImage(w, 0), w * (-0.5 * z + pan * 0.004), 733 * (1 - z), w * z, 750 * z);
+  g.fillStyle = tint([4, 10, 28], shade * 0.79 + 0.106 * night);
   g.fillRect(-w / 2, 0, w, 750);
-  if (red) {
-    let gr = grad(g, 0, 738, ['#240e21', '#702630', '#bd4533', '#f2a154']);
-    g.globalCompositeOperation = 'source-atop';
-    g.globalAlpha = red * 0.68;
-    g.fillStyle = gr;
+  if (red > 0) {
+    g.save();
+    g.fillStyle = grad(g, 0, 738, ['#34122a', '#752232', '#aa342c', '#e48848']);
+    g.globalAlpha = red * 0.8;
     g.fillRect(-w / 2, 0, w, 735);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'screen';
-    glow(g, 0, 669, w * 0.52, [255, 98, 37], red * 0.49, 0.42);
-    g.globalCompositeOperation = 'source-over';
+    g.restore();
   }
-  let [a, b, c, d, e, f] = data;
+  const [a, b, c, d, e, f] = data;
   g.save();
   g.globalCompositeOperation = 'screen';
-  for (let i = 0; i < (quality < 0.6 ? 6 : 16); i++) {
-    let x = w * (a[i] - 0.5) + sin(0.083 * t + 21 * c[i]) * 121,
-      y = 490 + b[i] * 207;
-    glow(
-      g,
-      x,
-      y,
-      200 + d[i] * 510,
-      mixColor(ivory, flame, red),
-      (0.032 + 0.057 * f[i]) * (1 - 0.83 * shade),
-      0.042 + 0.06 * e[i],
-    );
-  }
+  glow(g, 0, 654, min(762, w * 0.48), honey, 0.19 + red * 0.58, 0.29);
   for (let i = 0; i < (quality < 0.6 ? 135 : 285); i++) {
     let x = (a[i] - 0.5) * w + 16 * cos(t * 0.32 + 19 * c[i]),
       y = 647 - ((b[i] * 713 + t * (6 + 15 * e[i])) % 713);
@@ -270,6 +274,23 @@ function sky(w, t, shade, red, cover) {
     if (i % 7 === 0) glow(g, x, y, 4 + k * 5, warm, lum * 0.36);
   }
   g.restore();
+  const mid = 1.042 + push * 0.84;
+  const near = 1.072 + push * 1.34;
+  g.save();
+  g.globalAlpha = 0.64 + 0.19 * night;
+  g.drawImage(skyImage(w, 1), w * (-0.5 * mid + pan * 0.009), 733 - 473 * mid, w * mid, 490 * mid);
+  g.fillStyle = tint([6, 16, 35], 0.11 + shade * 0.36 + 0.09 * night);
+  g.fillRect(-w / 2, 0, w, 750);
+  g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 3; ++i) {
+    const x = w * (0.328 * (i - 1) + 0.053 * sin(local * 0.18 + 2 * i));
+    const y = 678 - 63 * abs(i - 1) + 9 * cos(0.39 * local + 4 * i);
+    const tint = i === 1 ? apricot : i ? shellPink : pearl;
+    glow(g, x, y, w * 0.36, tint, (i === 1 ? 0.28 : 0.13) * (1 - 0.69 * night), 0.078);
+    glow(g, x - 11, y + 12, w * 0.25, tint, 0.1 * (1 - 0.54 * night), 0.029);
+  }
+  g.restore();
+  g.drawImage(skyImage(w, 2), w * (-0.5 * near + pan * 0.018), 733 - 473 * near, w * near, 490 * near);
 }
 let reflection = sheet(1, 1);
 function lake(w, t, bright, center, pulse) {
@@ -290,7 +311,7 @@ function lake(w, t, bright, center, pulse) {
     tint(mixColor([10, 26, 43], [23, 15, 27], bright)),
     tint(mixColor([3, 13, 27], [8, 15, 30], bright)),
   ]);
-  g.fillRect(-w / 2, 732, w, 270);
+  g.fillRect(-w / 2, 733, w, 269);
   g.save();
   const midnight = TL.ZERO + TL.CUT - TL.LEAD;
   const absorption = 0.7 - 0.33 * S(midnight, midnight + 5, t);
@@ -309,11 +330,29 @@ function lake(w, t, bright, center, pulse) {
     y += dy;
   }
   g.globalAlpha = 1;
+  // Fog, broken bank lights and their reflections overlap the sampling seam.
+  const lit = S(midnight - 0.1, midnight + 1.1, t);
+  g.fillStyle = grad(g, 703, 764, ['#06152a00','#06152942','#051327cd','#06142953','#08122800']);
+  g.fillRect(-w / 2, 703, w, 61);
   g.fillStyle = grad(g, 733, 1000, ['#07132500', '#050c1bac', '#0208148c']);
   g.fillRect(-w / 2, 733, w, 267);
   g.globalCompositeOperation = 'screen';
-  glow(g, center, y0, 280, [255, 175, 67], 0.22, 0.48);
+  glow(g, center, y0, min(w * 0.57, 747), [220, 199, 162], 0.27 + 0.083 * pulse, 0.037);
+  glow(g, center, y0, 288, [255, 177, 83], 0.18, 0.42);
   let [a, b, c, d, e] = data;
+  g.fillStyle = '#ffc476';
+  for (let j = 0; j < 212; ++j) {
+    const i = 35550 + j;
+    const x = (a[i] - 0.5) * w * 0.77;
+    const bank = 727 + 3 * sin(x * 0.036) - 12 * abs(x / w);
+    const y = bank + 7 * (c[i] + e[i] - 1);
+    const k = d[i] ** 2 * (0.74 + 0.26 * sin(t * 1.94 + 62 * e[i])) * S(0.39, 0.12, abs(x / w));
+    g.globalAlpha = k * (0.31 + 0.67 * lit);
+    g.fillRect(x, y, 1.7 + 5 * b[i] ** 3, 1.1 + 1.6 * e[i]);
+    if (j % 4 === 1 && k > 0.2) glow(g, x, y, 7 + 20 * c[i], honey, 0.78, 0.84);
+    g.globalAlpha *= 0.58;
+    g.fillRect(x + 4 * cos(t + j), 1470 - y + 7 * c[i], 4 + 9 * b[i], 1.36);
+  }
   g.fillStyle = '#ffda8e';
   for (let i = 0; i < (quality < 0.6 ? 410 : 790); i++) {
     let z = (b[i] + t * 0.035) % 1,
@@ -328,7 +367,7 @@ function lake(w, t, bright, center, pulse) {
     g.fillRect(x, y, width, 0.7 + v * 2.4);
   }
   g.globalAlpha = 1;
-  for (let j = 0; j < 5; j++) {
+  for (let j = 0; j < 3; j++) {
     let k = (t * 0.42 + j * 0.2) % 1;
     ring(
       g,
@@ -336,7 +375,7 @@ function lake(w, t, bright, center, pulse) {
       745 + 23 * k,
       k * 510,
       k * (13 + 27 * k),
-      tint(warm, (1 - k) * (0.33 + 0.48 * pulse)),
+      tint(warm, (1 - k) * (0.14 + 0.39 * pulse)),
       1 + k * 2,
       0.12 + sin(j),
       PI * 0.94 + sin(j),
