@@ -1,0 +1,150 @@
+"""Smoke-test the built page with an offline Chromium instance.
+
+Only this project's HTML is run.
+Run after build.py. Requires Playwright and Chromium, no external assets.
+"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import shutil
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--disable-webgl'])
+    page = browser.new_page(viewport={'width': 1000, 'height': 560}, accept_downloads=True)
+    errors = []
+    page.set_default_timeout(60000)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.context.set_offline(True)
+    page.set_content((ROOT / 'docs' / 'index.html').read_text(encoding='utf-8'))
+    page.wait_for_selector('.loaded main')
+    assert page.evaluate('TL.DURATION===41 && TL.COUNT_IN===17 && TL.ZERO===22 && !gift')
+    assert page.evaluate("TL.SURFACE.jump===2.44 && TL.SURFACE.fall===5.63 && TL.MUSIC_OFFSET===0")
+    assert not page.locator('input[type="file"]').count()
+    for quality in ['high','auto','eco']:
+        page.select_option('#quality', quality)
+        page.evaluate('()=>{for (let t of [2.4,5.8,11.6,22.33,27.92,31.6,42.5,47.22])frame(t)}')
+    page.evaluate("""()=>{
+        const cuts = [0.01,.28,1.54,2.08,2.10,3.7,4,5.3,6.91,7.4,7.89,8.39,8.49,9.16,10,10.66,11.5,13.46,
+            14.74,15.34,16.28,17.37,18.63,19.6,20,21.5,22,23.3,24.22,24.65,25.71,26.24,
+            26.61,26.98,27.3,31.84,32.3,34.7,36.6,37.54,38.6,40.51,42.6,44.1];
+        for(const time of cuts) frame(time);
+        for (const width of [480, 1778, 2800]) {
+            let previous;
+            for(let i=0; i<=173; ++i){
+                const {rows,Z}=openingPose(width,i/30);
+                if(!Number.isFinite(Z)||rows.some(r=>r.some(x=>!Number.isFinite(x))) ||
+                    Math.abs(rows[0][0])>width*.435)throw Error('invalid fish trajectory');
+                if(previous && (Math.abs(previous.Z-Z)>.025 ||
+                   Math.hypot(previous.x-rows[0][0],previous.y-rows[0][1])>52))
+                    throw Error('discontinuous swim at '+i/30);
+                previous={x:rows[0][0],y:rows[0][1],Z};
+            }
+            const leap=TL.SURFACE;
+            for (const at of [leap.jump,leap.fall]){
+                if(Math.abs(openingPose(width,at).rows[0][1]-surfaceAt(at))>.01)
+                    throw Error('missed water contact');
+            }
+            let high=0, low=100;
+            const fire=TL.FIRE;
+            // Confirm every interval has lit shells, including the live ending.
+            for(let i=0;i<=1440;i++){
+                valley(width,fire.night+1+i/24);
+                let active=0;
+                for(let j=0;j<shellCount;j++){
+                    const {x,y,r,light}=shellPool[j];
+                    if(!Number.isFinite(x+y+r+light) || Math.abs(x)>.468*width || y<10 || y>662)
+                        throw Error('invalid firework projection');
+                    if(light>.06)active++;
+                }
+                high=Math.max(high,active);
+                low=Math.min(low,active);
+            }
+            if(low<1 || high-low<3)throw Error('gap or no build-up in valley fireworks');
+        }
+        const word=shape("2026");
+        const timing=penTimes(word);
+        const digits=new Set();
+        if(timing!==penTimes(word))throw Error('pen cache');
+        for(let i=0;i<timing.length;i++){
+            const x=413*word[Math.floor(data[1][i]*word.length/3)*3];
+            const digit=x< -255?0:x<15?1:x<252?2:3;
+            digits.add(digit);
+            const d=timing[i]-TL.PEN.old[digit];
+            if(!Number.isFinite(d)||d<-.001||d>TL.PEN.duration+.001)
+                throw Error("old year timing");
+        }
+        if(digits.size!==4||TL.SURFACE.fall>TL.PEN.old[0])throw Error("old year strokes");
+        if (goldTraces.length!==4 || TL.FIRE.formed>2.3 || TL.FIRE.hold!==5)throw Error('gold');
+        if(salvos.cycle.length!==72 || TL.FIRE.night!==3 || TL.FIRE.cycle!==6.4 ||
+           salvos.cycle.some(item=>item[0]<0 || item[0]>=TL.FIRE.cycle))throw Error('firework timing');
+        if(glyphClouds.length!==4 || glyphClouds.some(a=>a.length<1024) ||
+           TL.captions.some(v=>v[2].includes('新年快乐')) ||
+           TL.captions.filter(v=>v[3]==='end').length!==1)throw Error('greeting');
+        const line=TL.captions.find(v=>v[3]==='count');
+        if (!(cueTime(line[0],'count')===17 && cueTime(line[1],'count')===21.5))
+            throw Error('countdown caption');
+        const r=watercourse(1800);
+        const pts=[8.82,10.4,12.02].map(s=>r.pos(r.distance(passTime(s))));
+        if (!(pts[0][0]<-536 && pts[0][1]>540 && pts[1][0]>460 && pts[1][1]<246 &&
+              Math.abs(pts[2][0])<5 && Math.abs(pts[2][1]-738)<5)) throw Error('leap route');
+        if (!document.fonts.check('212px Brush') || embroidered.length!==6 ||
+            embroidered.some(p=>p.length<3500)||silks.length!==8)throw Error('festival');
+        for(let n=0;n<5;n++){
+           const time=TL.COUNT_IN+n+.29;
+           if(countPlane(1800,time,0).horizon>=270) throw Error('camera plane');
+           frame(time);
+        }
+        if(glyphs.has('6'))throw Error('premature count');
+        for(let ct=0;ct<=17;ct+=.1)
+           if(Math.abs(cueTime(preTime(ct))-ct)>.0001)throw Error('cue mapping');
+        if(TL.FIRE.night>TL.FIRE.formed+TL.FIRE.hold)throw Error('late sky transition');
+        if (!['1','2','3','4','5','2026'].every(k=>glyphs.has(k)))throw Error('glyph');
+    }""")
+    page.evaluate("end()")
+    page.click('#echo')
+    assert page.locator('#oneLight').is_visible()
+    page.click('#eggClose')
+    with page.expect_download() as event:
+        page.click('#save')
+    single = Path(tmp)/'night.png'
+    event.value.save_as(single)
+    assert single.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
+    page.click('#done')
+    page.evaluate("home()")
+    page.click('#customize')
+    page.fill('#to','小满')
+    page.fill('#msg','所愿皆成真。')
+    page.fill('#from','阿岚')
+    export = Path(tmp) / 'gift.html'
+    with page.expect_download() as event:
+        page.click('#exportGift')
+    event.value.save_as(export)
+    page.close()
+    page = browser.new_page(viewport={'width':410,'height':830},accept_downloads=True)
+    page.set_default_timeout(60000)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.context.set_offline(True)
+    page.set_content(export.read_text(encoding='utf-8'))
+    page.wait_for_selector('.loaded main')
+    assert page.evaluate('gift.to==="小满" && gift.from==="阿岚" && gift.msg==="所愿皆成真。"')
+    assert not page.locator('input[type="file"]').count()
+    page.evaluate('()=>{window.delta=-60; Date.now=()=>zero+delta*1000}')
+    page.click('#sync')
+    page.wait_for_function("mode==='waiting'")
+    for seconds in [-22, -5, -1, 0, 19]:
+        page.evaluate('value=>window.delta=value', seconds)
+        page.wait_for_function('t===TL.ZERO+window.delta')
+    assert page.evaluate("mode==='end'&&witness")
+    page.click('#echo')
+    assert page.locator('#oneLight').is_visible()
+    page.click('#eggClose')
+    with page.expect_download() as event:
+        page.click('#save')
+    result = Path(tmp) / 'witness.png'
+    event.value.save_as(result)
+    assert result.read_bytes()[16:24] == bytes.fromhex('0000043800000780')
+    page.click('#done')
+    assert not errors, errors
+    browser.close()
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, continuous fireworks, water projection, brush lettering, six wishes, balloons, text gift, midnight, light and 1080 × 1920 cards')
