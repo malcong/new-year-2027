@@ -50,7 +50,7 @@ function makeSeaMaps() {
 }
 function seaLens(w, t) {
   const u = clamp(t / TL.SURFACE.jump);
-  return { sx: (0.201 - 0.091 * u) * w, sy: 81 - 61 * u, u, t, w };
+  return { sx: (0.201 - 0.091 * u) * w, sy: 81 - 61 * u, level: surfaceAt(t), u, t, w };
 }
 function rippledPlane(cam) {
   const { sx, sy, u, t, w } = cam;
@@ -86,7 +86,7 @@ function rippledPlane(cam) {
       const dy = (data[2][j] - 0.5) * (112 + 122 * data[3][j]) + sin(i + t * 3) * 10;
       const k =
         (1 - S(16, 181, abs(dy) + abs(dx) * 0.27)) * (0.47 + 0.42 * sin(8 * data[4][j] + 2.63 * t));
-      if (k <= 0) continue;
+      if (k <= 0 || sy + dy < cam.level) continue;
       dust(
         sx + dx,
         sy + dy,
@@ -144,6 +144,7 @@ function suspended(cam, front) {
     const x =
       (((a[j] * 1.35 + 2.7 - t * 0.018 * speed) % 1.35) - 0.675) * w +
       23 * sin(t * 0.5 + 11 * z + 0.007 * y);
+    if (y < cam.level - (front ? 36 : 0)) continue;
     const near = 1 - S(10, 610, abs(x - sx + (y - sy) * 0.38));
     const lum =
       (0.4 + 0.6 * e[j]) * (0.37 + 0.45 * near) * (0.59 + 0.41 * sin(29 * a[j] + t * (0.66 + 2 * d[j])));
@@ -191,6 +192,7 @@ function silverFish(cam) {
         55 * sin(bend + 0.7 * s) -
         89 * u +
         17 * cos(t * 2 + c[j]);
+      if (y < cam.level) continue;
       const angle = -0.22 + 0.28 * cos(bend + 0.7 * s) + 0.12 * sin(t * 4 + i);
       const flash = (0.5 + 0.5 * cos(4.2 * t - 7 * s + 2 * d[j])) ** 4;
       const body = (0.34 + 0.95 * e[j]) * depth * z * (group ? 0.76 : 1.17);
@@ -216,18 +218,15 @@ function silverFish(cam) {
   g.restore();
 }
 function seaSequence(cam) {
-  const { w, t } = cam,
+  const { w } = cam,
     g = view;
   g.save();
   g.fillStyle = grad(g, 0, 1000, ['#194b65', '#103e58', '#09293e', '#061833', '#060f23']);
   g.fillRect(-w / 2, 0, w, 1000);
-  splats.begin(w, 1000);
-  if (surfaceAt(t) < 320) rippledPlane(cam);
+  if (cam.level < 320) rippledPlane(cam);
   radiance(cam);
   suspended(cam, false);
-  silverFish(cam);
-
-  splats.flush();
+  if (cam.level < 665) silverFish(cam);
   suspended(cam, true);
   const border = g.createRadialGradient(0, 451, 185, 0, 497, Math.hypot(w * 0.58, 545));
   border.addColorStop(0, '#03092f00');

@@ -60,8 +60,10 @@ function fit(printSize = 0) {
     1920 / innerWidth,
     sqrt(budget / (innerWidth * innerHeight)),
   );
-  screenCanvas.width = printSize || max(8, Math.round(innerWidth * ratio));
-  screenCanvas.height = printSize || max(8, Math.round(innerHeight * ratio));
+  const width = printSize || max(8, Math.round(innerWidth * ratio));
+  const height = printSize || max(8, Math.round(innerHeight * ratio));
+  if (screenCanvas.width !== width) screenCanvas.width = width;
+  if (screenCanvas.height !== height) screenCanvas.height = height;
   aspect = screenCanvas.width / screenCanvas.height;
   scale = min(1, aspect);
 }

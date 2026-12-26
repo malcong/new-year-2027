@@ -180,13 +180,13 @@ function smith(dt) {
   }
 }
 function frame(t, cover = false, waitPull = 0, still = false) {
-  const p = cover ? 22.02 + 0.31 * sin(t * 0.41) : preTime(t),
+  const p = preTime(t),
     scene = t + TL.CUT - TL.LEAD,
-    dt = cover ? -TL.ZERO : t - TL.ZERO,
+    dt = t - TL.ZERO,
     w = aspect * 1000;
   const g = view;
   let red = gate(dt, -0.01, 0.22, 0.48, 4.22) * 0.63;
-  let shade = cover ? 0.39 : mix(0.17, 0.79, S(22, 27, p)) + 0.13 * S(1, 5, dt);
+  let shade = mix(0.17, 0.79, S(22, 27, p)) + 0.13 * S(1, 5, dt);
   let eclipse = dt < 0 ? S(-TL.BREATH - 0.16, -TL.BREATH + 0.12, dt) : 0;
 
   const center = 0;
@@ -194,59 +194,50 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   let pulse = dt < 0 && t >= TL.COUNT_IN ? 1 - S(0.02, 0.74, heart) : 0;
   g.save();
   world();
-  if (!cover && t < TL.SURFACE.clear) {
+  if (cover) {
+    frontispiece(w, t, waitPull);
+    g.restore();
+    return;
+  }
+  if (t < TL.SURFACE.clear) {
     openLake(w, t, scene);
     if (t < TL.PUSH) pushFromCover(g, w, t);
     g.restore();
     return;
   }
-  const cam = !cover && dt < 0 && t > TL.COUNT_IN - 0.94 ? countPlane(w, t, pulse) : null;
-  if (cam) {
-    g.fillStyle = '#050f20';
-    g.fillRect(-w * 0.5, 0, w, 1000);
-    g.save();
-    g.translate(cam.x, cam.horizon);
-    g.rotate(cam.roll);
-    g.scale(1 + cam.f * 0.16, 1 - cam.f * 0.39);
-    g.translate(0, -733);
-  }
-  if (cover) silkGround(w, p, true, 1);
-  else sky(w, scene, dt < 0 ? mix(0.63, shade, S(7.4, 10, t)) : shade, red, false);
-  if (cam) g.restore();
+  sky(w, scene, dt < 0 ? mix(0.63, shade, S(7.4, 10, t)) : shade, red, false);
   splats.begin(w);
-  if (!cover && dt > 0 && dt < 0.42) {
+  if (dt > 0 && dt < 0.42) {
     let tremor = 1 - S(0, 0.42, dt);
     g.translate(4 * sin(dt * 101) * tremor, 5 * cos(dt * 83) * tremor);
   }
-  if (cover) frontispiece(w, t, waitPull);
-  if (!cover) {
-    if (dt < 0) {
-      let v = p - TL.CUT;
-      if (t < TL.PEN.old[0] + 0.42) firstLeap(w, t, 733);
-      if (t >= TL.LEAD) {
-        preludeLight(w, p, t);
-        if (p < TL.REFERENCE_IN) goodTide(w, p);
-        if (t > TL.PEN.old[0] - 0.11 && p < TL.REFERENCE_IN) arrive(p);
-        if (t < TL.COUNT_IN) currents(scene, w, 0.36 * S(8, 10, t) * (1 - S(11.37, 13.4, v)), 0);
-      }
-    } else {
-      nightShow(w, dt, scene);
-      if (dt < TL.FIRE.formed + 0.48) smith(dt);
-      titleShade(w, dt);
-      blessings(w, dt);
-      fireYear(w, dt);
-      greeting(w, dt);
+  if (dt < 0) {
+    let v = p - TL.CUT;
+    if (t < TL.PEN.old[0] + 0.42) firstLeap(w, t, 733);
+    if (t >= TL.LEAD) {
+      preludeLight(w, p, t);
+      if (p < TL.REFERENCE_IN) goodTide(w, p);
+      if (t > TL.PEN.old[0] - 0.11 && p < TL.REFERENCE_IN) arrive(p);
+      if (t < TL.COUNT_IN) currents(scene, w, 0.36 * S(8, 10, t) * (1 - S(11.37, 13.4, v)), 0);
     }
+    if (t >= TL.COUNT_IN) {
+      midnightSky(w, t, pulse);
+      glow(g, 0, 417, 434, [255, 155, 55], 0.127 + 0.068 * pulse);
+      lanternNumber(t, heart, pulse);
+    }
+  } else {
+    nightShow(w, dt, scene);
+    if (dt < TL.FIRE.formed + 0.48) smith(dt);
+    titleShade(w, dt);
+    blessings(w, dt);
+    fireYear(w, dt);
+    greeting(w, dt);
   }
   splats.flush();
-  if (!cover && (!cam || cam.f < 0.53)) lake(w, scene, red, center, pulse);
-  if (cam) {
-    waterRace(w, t, cam, pulse);
-    if (cam.u > -0.19) numeral(w, t, cam, pulse, cam.u >= 0 ? heart : 0);
-  }
-  if (dt < 0 && !cover) {
+  lake(w, scene, red, center, pulse);
+  if (dt < 0) {
     if (t < TL.PEN.old[0]) openingRipples(w, t);
-    echoLight(w, p, t, cam ? 1 - cam.f : 1, pulse);
+    echoLight(w, p, t, 1, pulse);
   }
   if (dt >= 0 && dt < TL.FLASH) {
     const u = dt / TL.FLASH;
@@ -257,7 +248,6 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.restore();
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
-  if (dt > 7.55) balloons(w, dt);
   if (eclipse > 0) {
     g.fillStyle = tint([2, 6, 10], eclipse);
     g.fillRect(-w / 2, 0, w, 1000);
@@ -265,7 +255,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     oval(g, 0, 417, 5, 5, tint(ivory, eclipse));
   }
   g.restore();
-  if (!cover && !still) {
+  if (!still) {
     lettering(t);
   }
 }

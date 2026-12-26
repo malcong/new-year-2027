@@ -25,6 +25,17 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         page.select_option('#quality', quality)
         page.evaluate('()=>{for (let t of [2.4,5.8,11.6,22.33,27.92,31.6,42.5,47.22])frame(t)}')
     page.evaluate("""()=>{
+        const art=galaxy, skin=waterThreads;
+        let fish=0;
+        waterThreads=()=>fish++;
+        try {
+            frame(3, true);
+            const start=screenCanvas.toDataURL('image/jpeg',.4);
+            frame(9, true);
+            if(start===screenCanvas.toDataURL('image/jpeg',.4))throw Error('still cover');
+            frame(14, true, .9);
+        } finally {waterThreads=skin}
+        if (fish || !art || art!==galaxy) throw Error('cover or waiting scene');
         const cuts = [0.01,.28,1.54,2.08,2.10,3.7,4,5.3,6.91,7.4,7.89,8.39,8.49,9.16,10,10.66,11.5,13.46,
             14.74,15.34,16.28,17.37,18.63,19.6,20,21.5,22,23.3,24.22,24.65,25.71,26.24,
             26.61,26.98,27.3,31.84,32.3,34.7,36.6,37.54,38.6,40.51,42.6,44.1];
@@ -44,6 +55,14 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             for (const at of [leap.jump,leap.fall]){
                 if(Math.abs(openingPose(width,at).rows[0][1]-surfaceAt(at))>.01)
                     throw Error('missed water contact');
+            }
+            const course = watercourse(width);
+            // Each segment of the turn must keep moving, including on narrow displays.
+            const delta=1/60;
+            for (let s=8.72;s<TL.LEAP[2];s+=delta) {
+                const a=course.pos(course.distance(s)), b=course.pos(course.distance(s+delta));
+                const speed=Math.hypot(b[0]-a[0],b[1]-a[1])/delta;
+                if(!(speed>175 && speed<1250)) throw Error('sudden turn at '+s+' speed '+speed+' width '+width);
             }
             let high=0, low=100;
             const fire=TL.FIRE;
@@ -85,15 +104,15 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         if (!(cueTime(line[0],'count')===17 && cueTime(line[1],'count')===21.5))
             throw Error('countdown caption');
         const r=watercourse(1800);
-        const pts=[8.82,10.4,12.02].map(s=>r.pos(r.distance(passTime(s))));
-        if (!(pts[0][0]<-536 && pts[0][1]>540 && pts[1][0]>460 && pts[1][1]<246 &&
+        const pts=[8.82,10.74,12.02].map(s=>r.pos(r.distance(s)));
+        if (!(pts[0][0]<-536 && pts[0][1]>540 && pts[1][0]>397 && pts[1][1]<260 &&
               Math.abs(pts[2][0])<5 && Math.abs(pts[2][1]-738)<5)) throw Error('leap route');
         if (!document.fonts.check('212px Brush') || embroidered.length!==6 ||
-            embroidered.some(p=>p.length<3500)||silks.length!==8)throw Error('festival');
+            embroidered.some(p=>p.length<3500))throw Error('festival');
         for(let n=0;n<5;n++){
            const time=TL.COUNT_IN+n+.29;
-           if(countPlane(1800,time,0).horizon>=270) throw Error('camera plane');
            frame(time);
+           if(!(roundDigits[String(5-n)] instanceof Path2D))throw Error('round countdown');
         }
         if(glyphs.has('6'))throw Error('premature count');
         for(let ct=0;ct<=17;ct+=.1)
@@ -147,4 +166,4 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.click('#done')
     assert not errors, errors
     browser.close()
-    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, continuous fireworks, water projection, brush lettering, six wishes, balloons, text gift, midnight, light and 1080 × 1920 cards')
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, continuous fireworks, rotating cover, brush lettering, six wishes, text gift, midnight, light and 1080 × 1920 cards')

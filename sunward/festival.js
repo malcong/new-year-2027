@@ -1,7 +1,6 @@
 // Two characters at a time in the upper sky, printed by the dying sparks.
 const wishesInSky = ['平安', '如意', '顺遂', '喜乐', '好运', '幸福'];
-const embroidered = [],
-  silks = [];
+const embroidered = [];
 function prepareRevels() {
   if (embroidered.length) return;
   const p = sheet(470, 240),
@@ -22,7 +21,6 @@ function prepareRevels() {
       }
     embroidered.push(new Float32Array(pos));
   }
-  for (const paint of [0, 1, 3, 4, 5, 6, 7, 8]) silks.push(blownGlass(powders[paint]));
 }
 function blessings(w, dt) {
   const [a, b, c, d, e, f, h] = data,
@@ -64,9 +62,29 @@ function blessings(w, dt) {
     }
   }
 }
-// Trailing smoke trails drift past the following salvo. Bright, then blue-grey.
+// Soft, slowly drifting smoke needs far fewer pixels than the sparks.
+let smokePlate;
 function driftClouds(w, dt) {
-  const g = view;
+  if (dt <= TL.FIRE.night) return;
+  if (quality >= 0.74) {
+    drawSmoke(view, w, dt);
+    return;
+  }
+  const h = min(208, ceil(screenCanvas.height * 0.38));
+  const width = ceil(w * h / 1000);
+  if (!smokePlate || smokePlate.width !== width || smokePlate.height !== h)
+    smokePlate = sheet(width, h);
+  const g = smokePlate.getContext('2d', { alpha: false });
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, width, h);
+  g.setTransform(width / w, 0, 0, h / 1000, width * 0.5, 0);
+  g.globalCompositeOperation = 'screen';
+  drawSmoke(g, w, dt);
+  view.drawImage(smokePlate, -w * 0.5, 0, w, 1000);
+}
+function drawSmoke(g, w, dt) {
   const [a, b, c] = data;
   const clock = dt - TL.FIRE.night;
   for (
@@ -114,90 +132,4 @@ function driftClouds(w, dt) {
       glow(g, x, level, r * swell * 1.47, powders[hue], 0.19 * alpha * cover, 0.74);
     }
   }
-}
-function blownGlass(ink) {
-  const tile = sheet(192, 248),
-    g = tile.getContext('2d');
-  g.translate(96, 103);
-  const body = new Path2D('M0 104 C-22 100 -80 40 -80 -11 C-80 -118 80 -118 80 -11 C80 40 22 100 0 104Z');
-  const paint = g.createRadialGradient(-33, -51, 2, 6, 9, 117);
-  for (const [s, k, col, alpha] of [
-    [0, 0.64, ivory, 0.9],
-    [0.29, 0.19, ivory, 0.95],
-    [0.59, 0.03, ivory, 0.96],
-    [0.86, 0.6, [18, 10, 36], 0.98],
-    [1, 0.37, ivory, 0.95],
-  ])
-    paint.addColorStop(s, tint(mixColor(ink, col, k), alpha));
-  g.fillStyle = paint;
-  g.fill(body);
-  g.strokeStyle = tint(mixColor(ink, ivory, 0.51), 0.86);
-  g.lineWidth = 2.4;
-  g.stroke(body);
-  g.save();
-  g.clip(body);
-  g.globalCompositeOperation = 'screen';
-  glow(g, 41, 58, 58, ink, 0.92, 1.34);
-  oval(g, -41, -51, 10, 26, tint(ivory, 0.76), 0.67);
-  oval(g, -21, -73, 6, 4, tint(ivory, 0.46), -0.42);
-  g.strokeStyle = tint(paleGold, 0.77);
-  g.beginPath();
-  g.moveTo(72, 2);
-  g.quadraticCurveTo(65, 49, 19, 89);
-  g.stroke();
-  g.restore();
-  g.fillStyle = tint(ink);
-  g.beginPath();
-  g.moveTo(0, 99);
-  g.lineTo(-9, 116);
-  g.lineTo(9, 116);
-  g.fill();
-  return tile;
-}
-function balloons(w, dt) {
-  const [a, b, c, d, e, h] = data,
-    g = view;
-  const start = TL.FIRE.formed + TL.FIRE.hold + TL.FIRE.fade - 0.49;
-  const left = dt - start;
-  if (left <= 0 || left > 12.5) return;
-  const small = 1 - S(690, 1520, w);
-  g.save();
-  for (let i = 0; i < 56; i++) {
-    const j = 11821 + i;
-    const age = left - 6.1 * a[j] ** 1.4;
-    const side = i % 2 === 0 ? 1 : -1;
-    const z = 0.22 + 0.76 * (i / 55) ** 2;
-    const rise = age / (6.21 - 2.22 * z - 0.64 * e[j]);
-    if (rise < 0 || rise > 1.22) continue;
-    const y = 1089 - 1280 * rise;
-    const size = (12 + 38 * z ** 2) * min(1, w / 1260);
-    const theta = 1.7 * age + j;
-    const avoid = gate(y, 148, 273, 566, 675);
-    const drift = 0.017 * sin(theta) + 0.026 * cos(age * 1.21 + 71 * h[j]);
-    const edge = 0.299 + 0.182 * b[j] + drift;
-    const safe = 2.19 * greetingSize(w) + 1.05 * size;
-    const x = side * mix(w * edge, max(w * edge, min(0.49 * w, safe)), avoid);
-    const opacity = gate(rise, 0.02, 0.121, 0.853, 1.13) * (0.58 + 0.29 * z) * (1 - small * 0.46 * avoid);
-    g.save();
-    g.translate(x, y);
-    g.rotate(0.17 * sin(theta + 0.26) + 0.083 * side);
-    g.scale(size / 80, size / 80);
-    g.globalAlpha = opacity;
-    g.strokeStyle = 'rgba(252,216,159,.67)';
-    g.lineWidth = 2.1;
-    g.beginPath();
-    g.moveTo(0, 108);
-    g.bezierCurveTo(
-      77 * sin(theta + 0.14),
-      213,
-      -52 * cos(theta * 0.75),
-      242,
-      66 * sin(theta - 1),
-      321 + 94 * c[j],
-    );
-    g.stroke();
-    g.drawImage(silks[(i + floor(4 * d[j])) % silks.length], -96, -103);
-    g.restore();
-  }
-  g.restore();
 }

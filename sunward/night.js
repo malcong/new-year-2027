@@ -225,11 +225,31 @@ function glimmerWater(w, dt) {
 }
 
 // A soft pocket of dark air keeps the tiny sparks of the letters readable.
+let titlePlate;
 function titleShade(w, dt) {
-  const g = view;
   const { formed, hold, fade } = TL.FIRE;
   const enter = S(formed + hold, formed + hold + fade, dt);
   const opacity = S(0.22, 1.53, dt);
+  if (!opacity) return;
+  // Once the title settles, the nine pools of shade are a single static mask.
+  if (opacity === 1 && (enter === 0 || enter === 1)) {
+    const h = min(480, ceil(screenCanvas.height / 2));
+    const width = ceil(w * h / 1000);
+    if (!titlePlate || titlePlate.width !== width || titlePlate.height !== h)
+      titlePlate = sheet(width, h);
+    if (titlePlate.phase !== enter || titlePlate.sceneWidth !== w) {
+      const g = titlePlate.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, width, h);
+      g.setTransform(width / w, 0, 0, h / 1000, width / 2, 0);
+      shadeLetters(g, w, enter, opacity);
+      titlePlate.phase = enter;
+      titlePlate.sceneWidth = w;
+    }
+    view.drawImage(titlePlate, -w / 2, 0, w, 1000);
+  } else shadeLetters(view, w, enter, opacity);
+}
+function shadeLetters(g, w, enter, opacity) {
   const sw = min(1.055, w / 1265);
   const cy = mix(402, 417, enter);
   const dx = mix(263 * sw, greetingSize(w) * 1.07, enter);

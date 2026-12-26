@@ -550,16 +550,14 @@ window.addEventListener('resize', () => {
 });
 let slow = 0,
   drawMs = 0;
-const warmup = [
-  '2026',
-  ...Array.from({ length: TL.COUNTDOWN_SEC }, (_, i) => String(TL.COUNTDOWN_SEC - i)),
-];
 function prepareLetters() {
-  if (!warmup.length) return;
-  const key = warmup.shift();
-  const ink = shape(key);
-  if (key === '2026') penTimes(ink);
-  setTimeout(prepareLetters, playing ? 850 : 260);
+  penTimes(shape('2026'));
+  for (let n = TL.COUNTDOWN_SEC; n > 0; --n) shape(String(n));
+}
+function initialQuality() {
+  if (tier === 'eco') return 0.46;
+  quality = 1;
+  return tier === 'auto' && splats.backend === 'Canvas' ? 0.58 : 1;
 }
 function tick(now) {
   requestAnimationFrame(tick);
@@ -576,9 +574,14 @@ function tick(now) {
       !music.paused &&
       !music.seeking &&
       music.readyState >= 2 &&
-      (audioTime > t || (audioTime === t && wall - t < 0.65));
-    if (followAudio && audioTime > t) epoch = instant - audioTime * 1000;
-    t = followAudio ? audioTime : wall;
+      abs(audioTime - wall) < 0.25;
+    // Some decoders publish the same timestamp over several refreshes.
+    // Glide toward the latest sample instead of repeating or jumping a pose.
+    if (followAudio) {
+      const correction = max(-0.005, min(0.005, 0.22 * (audioTime - wall)));
+      t = max(t, wall + correction);
+      epoch = instant - t * 1000;
+    } else t = wall;
     if (synced) {
       let ms = Date.now();
       if (!document.hidden && prevSync !== null && prevSync < zero && ms >= zero && ms - prevSync < 1800)
@@ -624,7 +627,7 @@ function tick(now) {
     !dirty &&
     ((!poster && !playing) ||
       now - renderAt <
-        (playing ? 30 : mode === 'waiting' && !wishes.length && clockTime() < -16 ? 225 : 48))
+        (playing ? 15 : mode === 'waiting' && !wishes.length && clockTime() < -16 ? 225 : 48))
   )
     return;
   let delta = now - renderAt;
@@ -636,8 +639,11 @@ function tick(now) {
     slow = drawMs > budget ? slow + weight : max(0, slow - 0.8);
   }
   const floorQuality = poster ? 0.54 : 0.43;
-  // Prevent backing store changes during the waterline tracking shot.
-  const tracking = playing && t > 0.45 && t < TL.SURFACE.clear + 0.22;
+  // Keep the same buffers and particle density throughout each leap.
+  const tracking = playing && (
+    (t > 0.45 && t < TL.SURFACE.fall + 0.52) ||
+    (t > TL.LEAD + TL.LEAP[0] - 0.32 && t < TL.COUNT_IN)
+  );
   if (
     !tracking &&
     tier === 'auto' &&
@@ -660,7 +666,7 @@ function tick(now) {
 }
 $('quality').onchange = (e) => {
   tier = e.currentTarget.value;
-  quality = tier === 'eco' ? 0.46 : 1;
+  quality = initialQuality();
   fit();
   dirty = true;
   slow = 0;
@@ -668,6 +674,7 @@ $('quality').onchange = (e) => {
 ready
   .catch(() => {})
   .then(() => {
+    quality = initialQuality();
     fit();
     // Build both acts before unlocking the clock, so drawing the first
     // frame at the transition cannot stall playback on software devices.
@@ -678,11 +685,12 @@ ready
     makeSeaMaps();
     skyImage(aspect * 1000, false);
     warmSurface();
+    prepareLetters();
+    watercourse(aspect * 1000);
     loaded = true;
     controls();
     frame(coverTime, true);
     document.body.className = 'loaded';
-    setTimeout(prepareLetters, 125);
     requestAnimationFrame(tick);
   })
   .catch((err) => {

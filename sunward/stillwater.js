@@ -7,26 +7,27 @@ function surfaceAt(t) {
   return mix(-35, 733, u * u * u * (10 - 15 * u + 6 * u * u));
 }
 function openingPose(w, t) {
-  const { lift, jump, fall } = TL.SURFACE;
+  const { jump, fall } = TL.SURFACE;
   const span = fall - jump;
   const u = (t - jump) / span;
   // A strong initial kick and accelerating re-entry. Integrate the speed
   // so the fish and its reflected tail stay on one continuous trajectory.
-  const q = u + 0.061 * sin(TAU * clamp(u)) + 0.38 * (u - clamp(u)),
+  const q = u + 0.014 * sin(TAU * clamp(u)) + (0.014 * TAU) * (u - clamp(u)),
     wet = clamp(t / jump);
   const reach = min(w, 1850),
     narrow = 1 - S(550, 1420, w);
-  const track = S(0.91, jump, t);
+  const launchSpeed = (1 + 0.014 * TAU) / span;
   const L =
     min(w * 0.85, 805) *
     (0.57 +
-      0.33 * S(0, 2.35, t) +
-      0.104 * S(jump, jump + 1.7, t) -
-      0.34 * S(fall - 1.14, fall + 0.26, t));
-  const k = S(jump - 0.63, jump + 0.23, t);
-  const x0 = reach * (-0.302 + 0.246 * wet - 0.052 * track);
-  const xAir = reach * (-0.108 + 0.477 * q - 0.118 * q * q);
-  const hx = mix(x0, xAir, k);
+      0.28 * S(0, 2.6, t) +
+      0.105 * S(jump - 0.25, jump + 1.43, t) -
+      0.29 * S(fall - 1.32, fall + 0.19, t));
+  // Match the velocity at the waterline, without braking during the coil.
+  const hx = reach * (t < jump
+    ? mix(-0.302, -0.108, S(0, 1, wet)) +
+      jump * wet * (1 - wet) * (0.089 * (1 - wet) - 0.43 * launchSpeed * wet)
+    : -0.108 + 0.43 * q - 0.071 * q * q);
   const height = 565 - 49 * narrow;
   const press = 1.01,
     windup = jump - press;
@@ -34,26 +35,27 @@ function openingPose(w, t) {
   const startY = 670 - 128 * press;
   const atJump = surfaceAt(jump);
   const rate =
-    (surfaceAt(jump + 0.001) - surfaceAt(jump - 0.001)) * 500 - (4 * height * (1 + 0.061 * TAU)) / span;
+    (surfaceAt(jump + 0.001) - surfaceAt(jump - 0.001)) * 500 - 4 * height * launchSpeed;
   const coil = mix(startY, atJump, S(0, 1, v)) + windup * v * (1 - v) * (-128 * (1 - v) - v ** 4 * rate);
   const hy = t < press ? 670 - 128 * t : t < jump ? coil : surfaceAt(t) - height * 4 * q * (1 - q);
   const beat =
-    4.21 * t +
-    0.49 * sin(2.6 * t) +
-    4.7 * S(1.62, 2.58, t) -
-    2.12 * S(2.95, 4.23, t) +
-    1.83 * S(4.77, 5.81, t);
+    3.86 * t +
+    0.31 * sin(2.25 * t) +
+    3.42 * S(1.3, 2.65, t) -
+    1.32 * S(2.7, 4.34, t) +
+    1.31 * S(4.67, 5.95, t);
   const points = [];
   let x = hx,
     y = hy,
     z = 0,
     follow = q;
   const slow = gate(q, 0.1, 0.48, 0.64, 0.92);
-  for (let j = 0; j <= 236; j++) {
+  const last = t < jump ? 231 : 120;
+  for (let j = 0; j <= last; j++) {
     const f = j / 120,
       s = min(1, f),
       ds = L / 120;
-    const dx = reach * (0.477 - 0.236 * follow),
+    const dx = reach * (0.43 - 0.142 * follow),
       dy = height * 4 * (2 * follow - 1);
     // Tail follows arc length along the trajectory, with a travelling flexion.
     const liftAngle = Math.atan2(dy, dx);
@@ -61,7 +63,7 @@ function openingPose(w, t) {
     const heading = mix(swim, liftAngle, S(1.18, 2.51, t - 0.3 * s));
     const bend = sin(beat - 6.54 * f);
     const angle =
-      heading + (0.047 + 0.71 * s) * bend * (1 - 0.38 * slow) + 0.18 * cos(0.63 * beat - 4.8 * f);
+      heading + (0.045 + 0.59 * s) * bend * (1 - 0.38 * slow) + 0.135 * cos(0.63 * beat - 4.8 * f);
     const yaw = (0.14 + 0.31 * s) * cos(beat * 0.7 - 5 * f) + narrow * slow * 0.64;
     const perspective = 1620 / (1620 + z);
     points.push([x, y, perspective]);
@@ -90,6 +92,8 @@ function openLake(w, t, scene) {
   const g = view,
     y = surfaceAt(t),
     k = S(TL.SURFACE.lift, TL.SURFACE.clear, t);
+  // Keep suspended particles and the fish in one pass through the waterline.
+  splats.begin(w, 1000);
   seaSequence(cam);
   if (k > 0) {
     g.save();
@@ -104,11 +108,11 @@ function openLake(w, t, scene) {
     g.restore();
     g.save();
     g.globalCompositeOperation = 'screen';
+    g.globalAlpha = 1 - S(TL.SURFACE.jump, TL.SURFACE.clear, t);
     glow(g, 0, y, w * 0.79, seaGlass, 0.29, 0.107);
     glow(g, -w * 0.1, y, w * 0.53, warm, 0.31, 0.029);
     g.restore();
   }
-  splats.begin(w, 1000);
   firstLeap(w, t, y);
   splats.flush();
   if (k > 0) {
@@ -126,7 +130,7 @@ function openLake(w, t, scene) {
 function firstLeap(w, t, level) {
   const { jump, fall } = TL.SURFACE;
   const g = view,
-    emerge = S(jump - 0.52, jump + 0.65, t);
+    emerge = S(jump - 0.69, jump, t);
   const body = openingPose(w, t),
     rows = body.rows;
   g.save();
@@ -134,19 +138,7 @@ function firstLeap(w, t, level) {
   const bright = gate(t, 1.6, jump + 0.1, fall - 0.58, fall + 0.53);
   if (bright) {
     const focus = rows[27];
-    glow(g, focus[0], focus[1], min(w * 0.41, 431), [248, 148, 87], 0.2 * bright, 0.71);
-    stain(
-      g,
-      focus[0] - 94,
-      focus[1] + 28,
-      min(w * 0.92, 1102),
-      410,
-      focus[5],
-      pearl,
-      0.4 * bright,
-      t * 0.43,
-      1,
-    );
+    glow(g, focus[0], focus[1], min(w * 0.41, 431), [248, 148, 87], 0.09 * bright, 0.71);
     glow(g, 0, level - 4, w * 0.41, apricot, 0.19 * bright, 0.13);
   }
   g.restore();
@@ -171,20 +163,6 @@ function firstLeap(w, t, level) {
         i % 7 ? seaGlass : warm,
         light * (0.18 + 0.71 * d[j] ** 5) * (0.66 + 0.34 * sin(6 * t + i)),
       );
-    }
-  }
-  // A thin veil of water tears from the fins, then falls under gravity.
-  if (bright) {
-    for (let i = 0; i < 3610 * quality; i++) {
-      const j = 28300 + i,
-        p = rows[34 + floor(a[j] * 84)];
-      const s = (b[j] + 0.61 * t) % 1;
-      const x = p[0] - z * s * (56 + 208 * e[j]) + z * (c[j] - 0.5) * (60 + 84 * s);
-      const y = p[1] + s * s * (95 + 359 * d[j]) + z * (h[j] - 0.5) * 112;
-      const gain =
-        bright * gate(s, 0, 0.11, 0.48, 1) * (0.19 + 0.73 * f[j] ** 2) * S(level + 4, level - 36, y);
-      const r = (1 + 2.99 * e[j] ** 4) / sqrt(quality);
-      dust(x, y, r * (1 + 1.4 * s), r, -1.19, i % 3 ? pearl : warm, gain);
     }
   }
   for (let n = 0; n < 2; n++) {

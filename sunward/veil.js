@@ -44,99 +44,6 @@ function filament(x, y) {
     0.035 * fleck(x * 17.8, y * 17.8)
   );
 }
-let silkPaper, oxide, veilBase;
-// Marbling is computed once. Its contour ridges pool like dilute mineral colour
-// collecting on an uneven fibre. Two different projections move in parallax.
-function grind() {
-  if (silkPaper) return;
-  const W = 891,
-    H = 540;
-  silkPaper = sheet(W, H);
-  oxide = sheet(W, H);
-  const q = silkPaper.getContext('2d'),
-    o = oxide.getContext('2d'),
-    d = q.createImageData(W, H),
-    e = o.createImageData(W, H),
-    a = d.data,
-    b = e.data;
-  let r = rng(529);
-  for (let y = 0, i = 0; y < H; y++)
-    for (let x = 0; x < W; x++, i += 4) {
-      const X = x / W,
-        Y = y / H;
-      let u = 5.9 * X + 2.4 * Y,
-        v = Y * 4.3 - X * 1.7;
-      let f = filament(u + 18, v + 0.87),
-        z = filament(u * 0.85 - 6, v * 0.94 + 6);
-      let m = filament(u + 2.85 * f, v + 2.2 * z);
-      let swirl = v + 2.33 * z + 0.7 * m + 2.48 * f;
-      let intensity = filament(2 * u + m, 2.19 * swirl);
-      let veins = abs(m + 0.23 * intensity - 0.65);
-      let stria = exp(-99 * veins) + 0.54 * exp(-150 * abs(veins - 0.035));
-      let val = (0.1 + 0.89 * intensity ** 2 + stria * 0.31) * (0.62 + 0.38 * cos(swirl * 3.4));
-      let dist = (Y - 0.71 + 0.27 * X + f * 0.21 - 0.08) * 3;
-      let stain = exp(-dist * dist) * (0.43 + 1.36 * val) * (0.62 + 0.48 * sin(swirl * 7.3));
-      let k = val * 0.66 + stain * 0.46,
-        g = (r() - 0.5) * (4.9 + 8 * k);
-      a[i] = 3 + g + 28 * k;
-      a[i + 1] = 12 + g + 74 * k;
-      a[i + 2] = 25 + g + 87 * k;
-      a[i + 3] = 255;
-      b[i] = 38 + 110 * k + 56 * stria;
-      b[i + 1] = 16 + 54 * k;
-      b[i + 2] = 12 + 41 * k;
-      b[i + 3] = 255 * min(1, stain * 0.85 + stria * 0.14);
-    }
-  q.putImageData(d, 0, 0);
-  o.putImageData(e, 0, 0);
-}
-function silkGround(w, t, cover, opacity) {
-  grind();
-  let W = max(w, 1230),
-    u = sin(t * 0.173),
-    z = 1.16 + 0.045 * sin(0.32 * t);
-  if (!veilBase || veilBase.width !== screenCanvas.width || veilBase.height !== screenCanvas.height)
-    veilBase = sheet(screenCanvas.width, screenCanvas.height);
-  // Use an isolated pass only during the handoff to the old year.
-  const g = opacity === 1 ? view : veilBase.getContext('2d');
-  g.save();
-  if (g !== view) {
-    let s = veilBase.height * 0.001;
-    g.setTransform(s, 0, 0, s, veilBase.width * 0.5, 0);
-  }
-  g.drawImage(silkPaper, -W * (z * 0.5 + 0.052 * u), 500 - 500 * z + 31 * cos(0.34 * t), W * z, 1000 * z);
-  let ember = cover ? 0.26 : gate(t, 9.7, 16.5, 17.92, 21.64);
-  let tide = cover ? 0.65 : gate(t, 3.2, 7.1, 8.9, 14.8) + 0.58 * gate(t, 18.2, 20.7, 22, 24.73);
-
-  g.globalCompositeOperation = 'screen';
-  if (ember > 0.002) {
-    g.globalAlpha = ember * 0.95;
-    g.drawImage(oxide, -W * (0.64 - 0.078 * u), -110 + 60 * cos(0.28 * t), W * 1.26, 1290);
-    g.globalAlpha = 1;
-  }
-  glow(g, -0.24 * w + 107 * u, 486 + 62 * cos(t * 0.45), 790, jade, 0.065 + 0.188 * tide, 0.62);
-  glow(
-    g,
-    0.19 * w - 82 * u,
-    365 + 55 * u,
-    636,
-    mixColor(shellPink, cinnabar, ember),
-    0.025 + ember * 0.3,
-    0.76,
-  );
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = grad(g, 0, 1000, ['#020819c1', '#0511243b', '#06162725', '#020c1f82', '#020817f4']);
-  g.fillRect(-w * 0.5, 0, w, 1000);
-  if (cover) glow(g, 0, 183, 664, [3, 10, 23], 0.68, 0.38);
-  g.restore();
-  if (g !== view) {
-    view.save();
-    view.globalAlpha = opacity;
-    view.drawImage(veilBase, -w / 2, 0, w, 1000);
-    view.restore();
-  }
-}
-
 function glint(g, x, y, r, c, p, stretch = 1) {
   if (p <= 0) return;
   g.save();
@@ -172,12 +79,13 @@ function drift(t, w, power, wait) {
 }
 // Each control point records x, y, and the pressure of the brush. Catmull-Rom
 // interpolation also transports a local normal for the individual filaments.
+const strokeScratch = new Float32Array(149 * 7);
 function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
   if (k < 0.007 || prefix <= tail + 0.003) return;
   let g = view,
     steps = quality < 0.6 ? 88 : 148,
     low = quality < 0.6;
-  let path = new Float32Array((steps + 1) * 7);
+  const path = strokeScratch;
   let dist = points.length - 1;
   for (let q = 0; q <= steps; q++) {
     let u = q / steps,
@@ -324,8 +232,6 @@ const pools = new Map();
 function warmPigment() {
   for (let [colour, n] of [
     [pearl, 1],
-    [jade, 0],
-    [cinnabar, 0],
     [shellPink, 1],
     [apricot, 1],
     [pearl, 0],

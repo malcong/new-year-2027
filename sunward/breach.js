@@ -2,7 +2,7 @@
 // sheet follows the shoulders forward. Every drop is evaluated from its launch
 // time, so stepping across the leap in either direction gives the same wake.
 function breach(w, v, alpha = 1) {
-  const t = passTime(v) - 8.71;
+  const t = v - 8.71;
   if (t <= -0.16 || t >= 2.38 || alpha < 0.002) return;
   const g = view,
     [a, b, c, d, e, f, h, l] = data;
@@ -128,124 +128,9 @@ function breach(w, v, alpha = 1) {
       }
     }
   }
-  // A single ribbon of water follows the tail. As the tail lifts clear
-  // the connection thins, tears into beads and sinks back to the surface.
-  if (t > 0.57 && t < 1.67) {
-    const k = gate(t, 0.57, 0.89, 1.02, 1.67) * alpha;
-    const tail = courseBody(w, v, 1, v * 6.7).rows[98];
-    const peel = S(0.95, 1.59, t);
-    const x = mix(tail[0], 0.05 * w, peel),
-      y = mix(tail[1], 729, peel * peel);
-    const xbase = x0 + stretch * (115 * (t - 0.55) + 39);
-    const steps = q ? 26 : 46;
-    for (let n = 0; n < (q ? 8 : 18); n++) {
-      const j = 19760 + n,
-        side = 2 * a[j] - 1;
-      const limit = 1 - peel * (0.3 + 0.63 * f[j]);
-      g.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const u = (limit * i) / steps;
-        const curve = sin(u * PI);
-        const ribbon = (0.32 + sin(7 * u - 4 * t + 0.49 * side)) * curve;
-        const px =
-          mix(xbase, x, u) +
-          stretch * (curve * (35 * side - 92 + 36 * sin(u * 4 - 3 * t)) + 41 * side * (1 - u));
-        const py = mix(surface, y, u) - z * curve * (104 + 38 * side) + z * 30 * ribbon;
-        g.lineTo(px, py);
-        const idx = 22170 + n * 53 + i;
-        if (b[idx] < 0.61) {
-          const drop = 1.2 + 3.4 * c[idx] ** 4;
-          const opacity = k * (0.36 + 0.33 * sin(19 * a[idx] + t * 9));
-          dust(
-            px + (d[idx] - 0.5) * 53,
-            py + (e[idx] - 0.5) * 58 + 116 * peel * h[idx],
-            drop * 2.8,
-            drop,
-            -0.5,
-            foam,
-            opacity,
-          );
-        }
-      }
-      g.strokeStyle = tint(n % 3 ? wet : warm, k * (0.032 + 0.148 * b[j]) * (1 - peel) ** 2);
-      g.lineWidth = 1.16 + 3.42 * c[j] ** 4;
-      g.stroke();
-    }
-  }
   g.restore();
 }
 // One flick of the tail propels the return stroke.
-function leapBeat(t) {
-  const v = passTime(t);
-  return 4.07 * v + 1.68 * S(8.62, 9.42, v) + 1.31 * S(10.37, 11.24, v);
-}
-// Two fine currents coil over the shoulders. Each flick flings a separate
-// spray from a fixed point on the course, then gravity takes over.
-function brightWake(w, t, alpha, body, beat) {
-  const { rows, Z, river, turn, close } = body,
-    [a, b, c, d, e, f, h, l] = data;
-  const now = passTime(t);
-  const scale = min(1, w / 1210);
-  for (let i = 0; i < 3100 * quality; i++) {
-    const j = i + 59580,
-      s = (a[j] + 0.48 * t * (0.78 + 0.32 * h[j])) % 1;
-    const sign = i % 2 ? -1 : 1,
-      row = rows[floor(8 + s * 111)];
-    const spin = (sign * PI) / 2 + beat * 0.88 - 9.5 * s + 0.56 * b[j];
-    const tail = s ** 1.63;
-    const dist = row[4] * 1.21 + Z * (14 + 118 * tail + S(0.18, 0.48, s) * 17);
-    const drag = Z * ((52 + tail * 119) * d[j] ** 6 + 15);
-    const off = dist * sin(spin) + (f[j] - 0.5) * drag;
-    const along = Z * cos(spin) * 49 * s + drag * (c[j] - 0.5);
-    const xx = row[0] + row[2] * off + row[3] * along,
-      yy = row[1] + row[3] * off - row[2] * along;
-    const clarity = (0.5 + 0.45 * cos(spin)) * (0.5 + 0.5 * sin(27 * d[j] + 12 * t));
-    const q = (1.05 + 2.44 * e[j] ** 3) * sqrt(Z);
-    const hue = sign > 0 ? (i % 3 ? leafGold : koiCopper) : i % 4 ? pearl : koiOpal;
-    const power =
-      gate(s, 0.01, 0.17, 0.81, 1) * alpha * (0.14 + clarity) * (0.65 + 0.54 * h[j]) * (1 + 0.43 * turn);
-    dust(xx, yy, q * (1.2 + 3 * close), q, row[5], hue, power);
-    if (i % 16 === 1) dust(xx, yy, q * 7, q * 4, row[5], hue, power * 0.27);
-    if (i % 112 === 1) north(view, xx, yy, 13 * sqrt(Z), hue, power, 0.24 * sin(spin));
-  }
-  for (const [when, kick, dir] of [
-    [8.79, 1.12, 1],
-    [9.52, 0.72, -1],
-    [10.24, 0.83, 1],
-    [11.31, 1, -1],
-  ]) {
-    const lifetime = now - when;
-    if (lifetime < 0 || lifetime > 1.37) continue;
-    const [px, py] = river.pos(river.distance(when));
-    const strength = gate(lifetime, 0, 0.1, 0.14, 0.65) * alpha;
-    glint(view, px, py, 94 * scale, dir === 1 ? apricot : pearl, 0.69 * strength, 1.87);
-    for (let i = 0; i < 1540 * quality; i++) {
-      const j = i + 50400;
-      const age = lifetime - 0.24 * a[j] ** 2;
-      if (age <= 0) continue;
-      const angle = PI * (0.35 - 0.71 * b[j]) + ((i % 3) - 1) * 0.29;
-      const speed = kick * (96 + 519 * e[j] ** 1.6) * (0.6 + 0.4 * scale);
-      const vx = dir * speed * cos(angle),
-        vy = speed * sin(angle) - 152;
-      const drag = (1 - exp(-1.48 * age)) / 1.48;
-      const x = px + vx * drag + (c[j] - 0.5) * 61 * scale,
-        y = py + vy * drag + 247 * age * age + (h[j] - 0.5) * 36;
-      const size = 1.32 + 2.3 * d[j] ** 3;
-      const light =
-        alpha *
-        gate(age, 0.02, 0.13, 0.22, 0.73 + 0.41 * l[j]) *
-        (0.4 + 0.65 * d[j]) *
-        (0.46 + 0.46 * sin(f[j] * 43 + 8 * t));
-      dust(
-        x,
-        y,
-        size * (1 + 3.9 * (1 - S(0, 0.62, age))),
-        size,
-        Math.atan2(vy + 494 * age * exp(1.48 * age), vx),
-        i % 5 === 3 ? pearl : i % 3 ? apricot : ivory,
-        light,
-      );
-      if (i % 89 === 0) north(view, x, y, 6 + 12 * a[j], ivory, light, 0.32);
-    }
-  }
+function leapBeat(v) {
+  return 3.46 * v + 1.23 * S(8.49, 9.54, v) + 0.78 * S(10.28, 11.59, v);
 }
