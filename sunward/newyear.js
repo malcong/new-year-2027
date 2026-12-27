@@ -1,7 +1,7 @@
 // 365 lights. A filament lifted out of the lake, then the windows on its banks.
 // Analytical positions: a seek and a live performance share the same choreography.
 const days = 365;
-const ochre = [248, 128, 45], lakeBlue = [105, 194, 218], coral = [238, 89, 62];
+const ochre = [245, 127, 37], lakeBlue = [74, 195, 229], coral = [232, 66, 48];
 function yearLights(w, t) {
   const g = view, [a, b, c, d, e, f, h] = data;
   const dt = t - TL.ZERO;
@@ -15,6 +15,9 @@ function yearLights(w, t) {
   const count = gate(t, TL.COUNT_IN - 0.38, TL.COUNT_IN, TL.ZERO - 1, TL.ZERO);
   const push = max(0, t - TL.COUNT_IN) % 1;
   const closing = S(12.35, 15.92, t);
+  const festive = S(0.1, 1.89, dt);
+  const ember = mixColor(paleGold, [241, 58, 26], festive);
+  const jadeLight = mixColor(lakeBlue, nectar, S(15.15, 16.83, t));
   for (let i = 0; i < days; ++i) {
     const j = 62900 + i;
     const v = (i + 0.5) / days;
@@ -33,14 +36,15 @@ function yearLights(w, t) {
     const roll = 42 * sin(v * 13 - 2 * t) * lift;
     const x = mix(waterX, w * (v - 0.5) * 1.06 + z * roll, lift);
     const y = mix(bank, curve, lift) - draw * (12 + 25 * f[j]);
-    const kind = i % 11 === 0 ? ivory : i % (t > 16 ? 3 : 6) === 0 ? ochre :
-      i % 4 === 0 && dt < 0 ? lakeBlue : paleGold;
+    const kind = i % 11 === 0 ? ivory : i % 6 === 0 ? ochre :
+      i % 4 === 0 ? jadeLight : i % 2 === 1 ? ember : paleGold;
     const twist = 0.61 + 0.39 * sin(4.5 * t + 59 * c[j] + 7 * v);
     const r = (1.65 + 2.57 * a[j] ** 3) * (0.7 + 0.3 * z) / q;
     const pass = 0.48 + 0.52 * cos(12.57 * v + t * 3.05);
     const lantern = plane * (0.26 + twist * 0.69 + 0.53 * pass) * visible *
       (0.74 + 0.62 * returnToShore + 0.74 * draw + 0.17 * closing);
     const strength = lantern * (1 - 0.65 * lift * (1 - S(0.19, 0.84, dist)));
+    if (festive && i % 2) dust(x, y, r * 5.1, r * 6.4, angle, rouge, 0.41 * strength * festive);
     dust(x, y, r * (1.05 + 1.14 * lift), r, angle, kind, strength * 1.58);
     if (i % 3 === 1) dust(x, y, r * 6.1, r * 4.3, angle * lift, kind, strength * 0.29);
     if (i % 31 === 3) north(g, x, y, (5 + 6 * h[j]) * q, kind, strength * 0.84);
@@ -158,13 +162,13 @@ function dusk(g, w, t) {
   g.globalCompositeOperation = 'screen';
   glow(g, w * (0.18 + 0.15 * slide), 427, w * 0.49, [165,57,72], 0.3 * phase, 0.68);
   glow(g, w * (0.21 - 0.17 * slide), 592, min(750, w * 0.78), honey, 0.56 * gold, 0.4);
-  g.globalAlpha = 0.66 * phase;
+  g.globalAlpha = 0.86 * phase;
   const p = winterSky();
   g.translate(0, 345 + 62 * cos(0.52 * t));
   g.rotate(-0.167 + 0.117 * slide);
   g.drawImage(p, -width * (0.5 - 0.056 * slide), -210, width, 420);
   g.rotate(-0.13);
-  g.globalAlpha = 0.33 * phase;
+  g.globalAlpha = 0.41 * phase;
   g.drawImage(p, -width * (0.44 + 0.057 * slide), -112, width * 0.94, 344);
   g.restore();
 }

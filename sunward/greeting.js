@@ -3,8 +3,8 @@
 const festivalWords = '新年快乐',
   glyphClouds = [];
 const goldInk = [255, 135, 39],
-  redInk = [216, 50, 31],
-  fineGold = [255, 196, 103];
+  redInk = [209, 32, 20],
+  fineGold = [255, 189, 86];
 const greetingSize = (w) => min(270, w / 4.86);
 function prepareGreeting() {
   if (glyphClouds.length) return;
@@ -48,6 +48,7 @@ function greeting(w, dt) {
   const density = (0.46 + 0.54 * lens) * quality;
   const count = floor(5940 * density);
   const thick = lens ** 0.72 / sqrt(density);
+  const coda = gate(elapsed, 5.83, 7.13, 9, 10.77);
   const g = view;
   g.save();
   g.globalCompositeOperation = 'screen';
@@ -58,7 +59,12 @@ function greeting(w, dt) {
     const cx = (m - 1.5) * 1.07 * size,
       cy = 413 + 11 * sin(m * 2.4);
     const arrive = S(0, 0.82, age);
-    glow(g, cx, cy, size * 0.86, redInk, 0.57 * arrive, 0.86);
+    const leaf = 0.46 + 0.54 * cos(1.68 * age - 0.87 * m);
+    const sweepTime = age * 1.74 - 0.67 * m;
+    const lit = 0.27 + 0.35 * arrive + 0.11 * coda;
+    glow(g, cx, cy + 0.14 * size, size * 0.84, redInk, lit * arrive, 0.69);
+    glow(g, cx - size * 0.04, cy - 0.22 * size, size * 0.51, goldInk,
+      (0.12 + 0.14 * leaf) * arrive, 0.63);
     for (let i = 0; i < count; i++) {
       const j = 9154 + 4911 * m + i;
       const n = 4 * floor((a[j] * samples.length) / 4);
@@ -83,23 +89,28 @@ function greeting(w, dt) {
         free * cos(angle) +
         lens * ember * (63 * f[j] - 27);
       const Y = cy + y * size + motion * sin(theta) + free * sin(angle) - lens * ember * 67;
-      const sweep = (0.5 + 0.5 * cos(age * 2.13 - 1.43 * m - x * 2.91 + y * 3.25)) ** 6;
+      // Animate the half-light from upper left across the brush ridge.
+      // The sampled edge normal picks out a cold glint on the lit side.
+      const sweep = (0.5 + 0.5 * cos(sweepTime - x * 3.66 + y * 3.04)) ** 8;
+      const bevel = edge ? cos(theta + 0.94 - 0.47 * leaf) : 0;
+      const goldEdge = bevel > 0.3 && f[j] > 0.17;
       const radius = thick * (1.45 + 1.96 * b[j] ** 2 + 0.71 * volt + 0.33 * edge);
-      const color =
-        volt > 0.968 || sweep > 0.96
-          ? ivory
-          : y > -0.17 + 0.29 * h[j]
-            ? i % 3 === 0
-              ? goldInk
-              : redInk
-            : i % 5
-              ? fineGold
-              : goldInk;
-      const gain =
-        s * (0.21 + 0.67 * s) * (0.41 + 0.52 * c[j] + 0.58 * volt + 0.43 * sweep) * (0.78 + 0.22 * edge) * (1 - 0.37 * ember);
+      const color = volt > 0.977 || (sweep > 0.89 && h[j] > 0.35)
+        ? ivory
+        : goldEdge ? (i % 3 ? fineGold : ivory)
+        : bevel < -0.4 ? redInk
+        : y > -0.2 + 0.26 * h[j] + 0.085 * coda + 0.065 * sweep
+          ? (i % 4 === 0 ? goldInk : redInk)
+          : (i % 3 ? fineGold : goldInk);
+      const gain = s * (0.21 + 0.69 * s) *
+        (0.52 + 0.45 * c[j] + 0.48 * volt + 0.43 * sweep) *
+        (0.79 + 0.17 * edge + 0.28 * bevel) * (1 - 0.37 * ember);
       if (s < 0.98 && i % 5 === 0) dust(X, Y, 15 * lens, 6 * lens, -0.31, nectar, gain * 0.92);
       dust(X, Y, radius * (1.25 + 1.18 * (1 - s)), radius, theta, color, gain);
-      if (i % 11 === 1) dust(X, Y, radius * 6, radius * 4, theta, redInk, 0.15 * gain);
+      if (i % 11 === 1) dust(X, Y, radius * 6, radius * 4, theta, redInk, 0.13 * gain);
+      if (goldEdge && i % 3 === 1) {
+        dust(X, Y, radius * 2.9, radius * 0.6, theta, fineGold, gain * (0.24 + 0.56 * sweep));
+      }
       if (i % 193 === 0 && volt > 0.65) north(g, X, Y, 17 * lens, ivory, (volt - 0.65) * 1.5 * gain);
     }
   }
@@ -117,8 +128,18 @@ function carryGold(w, age) {
     const begin = TL.FIRE.fade - 0.36 + m * 0.37;
     const cx = (m - 1.5) * 1.07 * size;
     const cy = 413 + 11 * sin(m * 2.4);
-    for (let i = 0; i < 787 * quality; ++i) {
-      const j = 52800 + m * 794 + i;
+    // The warm centre of each vortex shifts onto the brush tip as the
+    // character starts. The last spiral lives longer than the first.
+    const spinSign = m % 2 ? 1 : -1;
+    const turn = gate(age, 0.21 + 0.08 * m, 0.84, begin + 0.08, begin + 0.65);
+    if (turn > 0.002) {
+      const size = 114 * lens;
+      const x = cx + spinSign * size * cos((age - begin) * 3.2 + 1.14) * 0.61;
+      const y = cy + size * sin((age - begin) * 3.2 + 1.14) * 0.52;
+      dust(x, y, 1.24 * size, 0.88 * size, 0, goldInk, 0.22 * turn);
+    }
+    for (let i = 0; i < 1080 * quality; ++i) {
+      const j = 52800 + m * 1100 + i;
       const k = floor(a[j] * target.length / 4) * 4;
       const x = target[k], y = target[k + 1];
       const end = begin + 0.19 + 0.38 * (y + 0.51) + 0.22 * (x + 0.51) + 0.18 * c[j];
@@ -127,19 +148,24 @@ function carryGold(w, age) {
       const trace = goldTraces[m][floor(320 * b[j])];
       const u = clamp((age - start) / (end - start));
       const p = u * u * (3 - 2 * u);
-      const bend = 4 * u * (1 - u), spin = (m % 2 ? 1 : -1) * (0.64 + f[j] * 0.76);
+      const bend = 4 * u * (1 - u), spin = spinSign * (0.64 + f[j] * 0.76);
       const sx = (yearCentres[m] + trace[0]) * year;
       const sy = 402 + year * trace[1];
       const tx = cx + (x - 0.105 * y) * size, ty = cy + y * size;
       const wind = bend * lens;
-      const px = mix(sx, tx, p) + wind * (spin * (95 - 193 * u) + 27 * sin(e[j] * 6 + 3 * u));
-      const py = mix(sy, ty, p) + wind * (64 + 84 * e[j] - 190 * u + 22 * cos(5 * u + 6 * a[j]));
+      const theta = b[j] * TAU + p * 3.78 + m * 1.34;
+      const rc = (86 + 26 * e[j] + 19 * cos(theta * 2 + m * 2)) * lens;
+      const fx = cx + spinSign * rc * cos(theta) + wind * spin * (58 - 104 * u);
+      const fy = cy + rc * sin(theta) * 0.79 + wind * (100 - 174 * u + spinSign * 19);
+      const latch = bend ** 2 * (0.67 + 0.33 * e[j]);
+      const px = mix(mix(sx, tx, p), fx, latch) + wind * (18 * cos(e[j] * TAU + 3 * u));
+      const py = mix(mix(sy, ty, p), fy, latch) + wind * (14 * sin(5 * u + 6 * a[j]));
       const light = gate(age, start, start + 0.16, end - 0.14, end + 0.09);
       const r = (1.26 + 2.1 * h[j] ** 3) * thick;
       const hue = i % 7 === 0 ? ivory : i % 3 ? fineGold : nectar;
-      const theta = Math.atan2(ty - sy - 136 * lens, tx - sx - 172 * spin * lens);
-      dust(px, py, r * (1.22 + 1.77 * bend), r, theta, hue, light * (0.43 + 0.67 * e[j]));
-      if (i % 28 === 1) dust(px, py, r * 6, r * 4, theta, goldInk, light * 0.24);
+      const tangent = Math.atan2(0.72 * cos(theta), -spinSign * sin(theta));
+      dust(px, py, r * (1.22 + 2.07 * bend), r, tangent, hue, light * (0.56 + 0.68 * e[j]));
+      if (i % 21 === 1) dust(px, py, r * 7, r * 4, tangent, goldInk, light * 0.27);
     }
   }
 }

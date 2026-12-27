@@ -177,7 +177,7 @@ function lanternNumber(t, heart, pulse) {
       (0.72 + 0.28 * sin(6 * (t - TL.LEAD) + 23 * e[i])) *
       (1 - 0.32 * swing) *
       (glyph === '1' ? 0.85 : 1);
-    const color = i % 5 ? ivory : honey;
+    const color = i % 4 === 0 ? honey : i % 9 === 0 ? beatInks[TL.COUNTDOWN_SEC - ceil(left)] : ivory;
     dust(
       x,
       417 + y,
@@ -212,8 +212,8 @@ function countSparks(points, size, heart, pulse, left) {
     const x = px * size + dist * cos(angle) + 9 * sin(6.28 * f[n] + u * 5);
     const y = 417 + py * size + dist * sin(angle) + 45 * u * u;
     const light = gate(u, 0, 0.12, 0.39, 1) * weight * (0.43 + 0.81 * h[n]) * (1 - S(0.85, 1, beat));
-    const radius = (1.15 + 2.48 * j[n] ** 3) / sqrt(quality);
-    const color = i % 6 === 0 ? pearl : i % 3 === 0 ? ivory : apricot;
+    const radius = (1.25 + 2.78 * j[n] ** 3) / sqrt(quality);
+    const color = i % 3 === 0 ? beatInks[TL.COUNTDOWN_SEC - pulseIndex] : i % 2 === 0 ? ivory : apricot;
     dust(x, y, radius * (1 + 2.7 * (1 - v)), radius, angle, color, light);
     if (i % 13 === 0) dust(x, y, radius * 6, radius * 5, angle, color, 0.22 * light);
   }

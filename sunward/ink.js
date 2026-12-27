@@ -62,7 +62,7 @@ function landscape(w) {
   g.scale(ss, ss);
   g.translate(w / 2, 0);
   const left = -w / 2;
-  g.fillStyle = grad(g, 0, 745, ['#050e26', '#0a2441', '#0a4b61', '#528891', '#efb779']);
+  g.fillStyle = grad(g, 0, 745, ['#040d26', '#072343', '#005064', '#478193', '#e9ac66']);
   g.fillRect(left, 0, w, 750);
   glow(g, 0, 625, min(w * 0.56, 908), [255, 202, 132], 0.44, 0.31);
   // A distant arm of the opening spiral lies obliquely behind the valley.
@@ -110,7 +110,7 @@ function landscape(w) {
   // The two transparent ridge plates are cropped to the bottom of the sky.
   const ranges = [sheet(C.width, ceil(490 * ss)), sheet(C.width, ceil(490 * ss))];
   // Fractal ridges, decreasing atmospheric perspective, dry brush striations.
-  const ink = ['#60818b', '#375d71', '#23465d', '#153448', '#0a2035', '#051328'];
+  const ink = ['#60809a', '#305f7a', '#17475e', '#0b354b', '#092238', '#04142a'];
   for (let j = 0; j < 6; j++) {
     if (j === 0 || j === 4) {
       g = ranges[j === 0 ? 0 : 1].getContext('2d');
@@ -157,7 +157,7 @@ function landscape(w) {
     for (let i = 0; i <= grid; i++) g.lineTo(left + i * step, points[i]);
     g.lineTo(w / 2, 750);
     g.closePath();
-    g.fillStyle = grad(g, 330, 752, [c, c, j < 4 ? '#7d9b99' : c]);
+    g.fillStyle = grad(g, 330, 752, [c, c, j < 4 ? '#54868f' : c]);
     g.fill();
     g.clip();
     for (let i = 0; i < 2600; i++) {
@@ -255,8 +255,8 @@ function sky(w, t, shade, red) {
   g.fillRect(-w / 2, 0, w, 750);
   if (red > 0) {
     g.save();
-    g.fillStyle = grad(g, 0, 738, ['#34122a', '#752232', '#aa342c', '#e48848']);
-    g.globalAlpha = red * 0.8;
+    g.fillStyle = grad(g, 0, 738, ['#310e22', '#701728', '#b93024', '#ed8d3b']);
+    g.globalAlpha = red * 0.91;
     g.fillRect(-w / 2, 0, w, 735);
     g.restore();
   }
@@ -275,10 +275,11 @@ function sky(w, t, shade, red) {
   }
   g.restore();
   dusk(g, w, local);
+  eveningLight(g, w, local);
   const mid = 1.042 + push * 0.84;
   const near = 1.072 + push * 1.34;
   g.save();
-  g.globalAlpha = 0.76 + 0.15 * night;
+  g.globalAlpha = 0.81 + 0.12 * night;
   g.drawImage(skyImage(w, 1), w * (-0.5 * mid + pan * 0.009), 733 - 473 * mid, w * mid, 490 * mid);
   g.fillStyle = tint([6, 16, 35], 0.14 + shade * 0.39 + 0.11 * night);
   g.fillRect(-w / 2, 0, w, 750);
@@ -287,7 +288,9 @@ function sky(w, t, shade, red) {
     const x = w * (0.328 * (i - 1) + 0.053 * sin(local * 0.18 + 2 * i));
     const y = 678 - 63 * abs(i - 1) + 9 * cos(0.39 * local + 4 * i);
     const tint = i === 1 ? apricot : i ? shellPink : pearl;
-    glow(g, x, y, w * 0.36, tint, (i === 1 ? 0.28 : 0.13) * (1 - 0.69 * night), 0.078);
+    const blush = 0.26 * gate(local, 5.38, 8.36, 13.77, 16.9) + 0.37 * red;
+    if (blush > 0.01) glow(g, x, y - 14, w * 0.33, i === 1 ? honey : rouge, blush, 0.18);
+    glow(g, x, y, w * 0.36, tint, (i === 1 ? 0.22 : 0.11) * (1 - 0.69 * night), 0.078);
     glow(g, x - 11, y + 12, w * 0.25, tint, 0.1 * (1 - 0.54 * night), 0.029);
   }
   g.restore();
@@ -315,7 +318,7 @@ function lake(w, t, bright, center, pulse) {
   g.fillRect(-w / 2, 733, w, 269);
   g.save();
   const midnight = TL.ZERO + TL.CUT - TL.LEAD;
-  const absorption = 0.7 - 0.33 * S(midnight, midnight + 5, t);
+  const absorption = 0.61 - 0.32 * S(midnight, midnight + 4.24, t);
   let rs = R.height / 267;
   for (let y = 0; y < 267; ) {
     let v = y / 267,
@@ -326,8 +329,14 @@ function lake(w, t, bright, center, pulse) {
       (sin(rr + 3.1 * sin(y * 3.81 + t)) * 0.73 + cos(rr * 1.7 + 2.8 * sin(y * 2.54 + t * 0.55))) *
       u *
       (2 + 4 * v);
-    g.globalAlpha = (0.76 - absorption * v) * (0.89 + 0.11 * cos(y * 1.75 - t * 1.73));
-    g.drawImage(R, 0, y * rs, R.width, dy * rs, dx - w * 0.511, y0 + y, w * 1.022, dy + 1.1);
+    const swell = sin(0.24 * y - 2.3 * t + 2.1 * cos(0.076 * y + t * 0.82));
+    dx += v * (3 + 12 * v) * swell;
+    g.globalAlpha = (0.83 - absorption * v) * (0.86 + 0.14 * cos(y * 1.75 - t * 1.73));
+    // A long wave displaces the reflection vertically as it comes forward.
+    const source = clamp(v + v * (1 - v) * (0.095 * swell + 0.044 * sin(2.8 * rr)));
+    const margin = max(0.012 * w, abs(dx) + 1);
+    g.drawImage(R, 0, source * R.height, R.width, dy * rs,
+      dx - w * 0.5 - margin, y0 + y, w + 2 * margin, dy + 1.1);
     y += dy;
   }
   g.globalAlpha = 1;
@@ -335,7 +344,7 @@ function lake(w, t, bright, center, pulse) {
   const lit = S(midnight - 0.1, midnight + 1.1, t);
   g.fillStyle = grad(g, 703, 764, ['#06152a00','#06152942','#051327cd','#06142953','#08122800']);
   g.fillRect(-w / 2, 703, w, 61);
-  g.fillStyle = grad(g, 733, 1000, ['#07132500', '#050c1bac', '#0208148c']);
+  g.fillStyle = grad(g, 733, 1000, ['#07132500', '#030b1b95', '#030a1872']);
   g.fillRect(-w / 2, 733, w, 267);
   g.globalCompositeOperation = 'screen';
   glow(g, center, y0, min(w * 0.57, 747), [220, 199, 162], 0.27 + 0.083 * pulse, 0.037);

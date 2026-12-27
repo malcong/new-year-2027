@@ -25,8 +25,8 @@ function openingPose(w, t) {
       0.29 * S(fall - 1.32, fall + 0.19, t));
   // Match the velocity at the waterline, without braking during the coil.
   const hx = reach * (t < jump
-    ? mix(-0.302, -0.108, S(0, 1, wet)) +
-      jump * wet * (1 - wet) * (0.089 * (1 - wet) - 0.43 * launchSpeed * wet)
+    ? mix(-0.235, -0.108, S(0, 1, wet)) + 0.036 * sin(PI * wet) ** 2 +
+      jump * wet * (1 - wet) * (0.078 * (1 - wet) - 0.43 * launchSpeed * wet)
     : -0.108 + 0.43 * q - 0.071 * q * q);
   const height = 561 - 45 * narrow;
   const press = 1.01,
@@ -171,9 +171,10 @@ function firstLeap(w, t, level) {
     glint(g, origin, level, 163 * z, warm, gate(age, -0.15, 0.09, 0.15, 1.08) * 0.71, 2.31);
     // A crown breaks into narrow jets. The rim follows the water while the
     // spray carries the horizontal momentum of the leap.
-    const peak = n ? 1.16 : 0.96;
+    impactSilk(origin, level, age, z, n === 1);
+    const peak = n ? 1.17 : 0.96;
     const speed = n ? 93 : 43;
-    for (let i = 0; i < 3800 * quality; i++) {
+    for (let i = 0; i < 3270 * quality; i++) {
       const j = i + 8741 + 6213 * n;
       const plume = i % 5 < 2;
       const jet = plume ? 8600 + i % 24 : j;
@@ -199,8 +200,8 @@ function firstLeap(w, t, level) {
     const sw = min(1, aspect * 0.756);
     const stop = TL.PEN.old[0];
     const x0 = min(w, 1850) * 0.251;
-    const x1 = -441 * sw;
-    const y1 = 416 - sw * 63;
+    const x1 = oldTwo[0][0] * sw;
+    const y1 = 416 + oldTwo[0][1] * sw;
     const elapsed = (t - fall) / (stop - fall);
     for (let i = 0; i < 2280 * quality; i++) {
       const j = 14110 + i;
@@ -208,16 +209,18 @@ function firstLeap(w, t, level) {
       const m = (elapsed - lag) / (0.85 - 0.49 * lag);
       if (m <= 0 || m >= 1) continue;
       const fan = sin(m * PI);
-      const fold = 0.053 * sin(2.3 * PI * m + 1.7 * c[j]) + 0.029 * sin(9 * m + 4 * h[j]);
-      const fleck = 0.031 + 0.13 * f[j] ** 3;
+      const strand = i % 3;
+      const phase = m * 9.38 + 1.71 * strand + 0.63 * c[j];
+      const fold = 0.081 * sin(phase) + 0.022 * sin(6 * m + 4 * h[j]);
+      const fleck = 0.027 + 0.179 * f[j] ** 4;
       const lateral = sw * fan * (fold + fleck * (h[j] - 0.5));
       const x = mix(x0, x1, S(0, 1, m) - fan * (0.126 + 0.11 * c[j])) + 212 * lateral;
-      const y = mix(733, y1, m) - fan * (98 + 71 * d[j]) + 742 * lateral;
+      const y = mix(733, y1, m) - fan * (107 + 57 * d[j]) + 717 * lateral;
       const r = (1.1 + 2.18 * e[j] ** 3) / sqrt(quality);
-      const col = i % 7 ? (i % 5 ? warm : apricot) : pearl;
-      const light = gate(m, 0, 0.22, 0.93, 1) * (0.21 + 0.76 * c[j]) * (1 - 0.89 * S(0.39, 0.65, lag));
+      const col = i % 7 ? (strand === 1 ? seaGlass : strand === 2 ? koiLemon : apricot) : ivory;
+      const light = gate(m, 0, 0.22, 0.93, 1) * (0.36 + 0.83 * c[j]) * (1 - 0.89 * S(0.39, 0.65, lag));
       dust(x, y, 3.24 * r, r, 1.61 - 2.03 * S(0, 0.79, m), col, light);
-      if (i % 17 === 0) dust(x, y, 10 * r, 4 * r, 0.46, col, light * 0.19);
+      if (i % 8 === 0) dust(x, y, 10 * r, 4 * r, 1.61 - 2.03 * S(0, 0.79, m), col, light * 0.26);
     }
   }
 }

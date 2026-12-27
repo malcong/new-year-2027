@@ -63,6 +63,18 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             frame(at,false,0,true);
             return screenCanvas.toDataURL('image/jpeg',.65);
         };
+        // Each cue must contribute pixels on its own, including after playback.
+        for (const [name,when] of [
+            ['eveningLight', 11.9], ['flyingGold', TL.SURFACE.fall+.79],
+            ['fiveTides', TL.COUNT_IN+1.49], ['lastDrop', TL.DURATION-.9],
+            ['lastDrop', TL.DURATION+.05],
+        ]) {
+            const render=window[name], withCue=capture(when);
+            try {
+                window[name]=()=>{};
+                if(withCue===capture(when)) throw Error('missing '+name+' at '+when);
+            } finally { window[name]=render }
+        }
         const bridge=carryGold;
         const at=TL.ZERO+TL.FIRE.formed+TL.FIRE.hold+.84;
         const embers=capture(at);

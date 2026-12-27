@@ -3,7 +3,7 @@ from base64 import b64encode
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-scripts = ("core.js","numerals.js","engine.js","ink.js","veil.js","night.js","koi.js","ripple.js","celebrate.js","pen.js","greeting.js","festival.js","nebula.js","depth.js","silkfin.js","breach.js","stillwater.js","newyear.js","film.js","player.js","touch.js")
+scripts = ("core.js","numerals.js","engine.js","ink.js","veil.js","night.js","koi.js","ripple.js","celebrate.js","pen.js","greeting.js","festival.js","nebula.js","depth.js","silkfin.js","breach.js","stillwater.js","newyear.js","evening.js","film.js","player.js","touch.js")
 assets = ("serif.woff", "bodoni.woff","brush.woff", "score.mp3")
 licenses = ("notoserifsc.txt", "bodonimoda.txt","mashanzheng.txt")
 page = (root / "shell.html").read_text(encoding="utf-8")

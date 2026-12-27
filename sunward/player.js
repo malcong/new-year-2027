@@ -663,20 +663,26 @@ $('quality').onchange = (e) => {
   dirty = true;
   slow = 0;
 };
+// Paint the cover star before preparing the procedural textures.
+const painted = () => new Promise(resolve => requestAnimationFrame(resolve));
 ready
   .catch(() => {})
-  .then(() => {
+  .then(painted)
+  .then(painted)
+  .then(async () => {
     quality = initialQuality();
     fit();
     // Build both acts before unlocking the clock, so drawing the first
     // frame at the transition cannot stall playback on software devices.
     landscape(aspect * 1000);
+    await painted();
     warmPigment();
     prepareGreeting();
     prepareRevels();
     makeSeaMaps();
     winterSky();
     for (let depth = 0; depth < 3; ++depth) skyImage(aspect * 1000, depth);
+    await painted();
     warmSurface();
     prepareLetters();
     watercourse(aspect * 1000);

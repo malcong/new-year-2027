@@ -112,6 +112,46 @@ function rise(w, shell) {
 function flickerAt(i, t) {
   return 0.5 + 0.5 * sin(i * 7.54 + 5 * t);
 }
+// The six willows of the last volley leave a canopy of slow cooling
+// gold. Keep their descent outside the writing and the date seal.
+const lastWillows = salvos.cycle.filter(([at, , , , hue, rank]) =>
+  at >= TL.FIRE.cycle - 4 && at < TL.FIRE.cycle - 3 && hue === 1 && rank === 0);
+function trailingGold(w, dt) {
+  const clock = dt - TL.FIRE.night;
+  const cycle = TL.FIRE.cycle;
+  const start = cycle - 4;
+  const phase = start + (clock - start) % cycle;
+  if (!lastWillows.length || clock < start || phase > cycle + 3) return;
+  const [a, b, c, d, e, f, h] = data;
+  const lens = min(1, w / 1470), q = sqrt(quality);
+  const count = floor(1880 * quality);
+  for (let i = 0; i < count; i++) {
+    const j = 41500 + i;
+    const cue = lastWillows[i % lastWillows.length];
+    const at = cue[0] + 0.36 + 1.16 * a[j];
+    const age = phase - at;
+    const lifetime = 2.18 + 2.31 * c[j];
+    if (age < 0 || age >= lifetime) continue;
+    const u = age / lifetime;
+    const side = Math.sign(cue[1]);
+    const seed = 44000 + (i % 102);
+    const centre = max(0.246, abs(cue[1])) + 0.163 * (c[seed] - 0.5);
+    const distance = (0.043 + 0.071 * b[seed]) * u;
+    const lateral = centre + distance + (d[j] - 0.5) * 0.023;
+    const x = w * side * lateral + 7 * sin(4 * u + d[j] + a[seed] * TAU) * lens;
+    const y = 23 + 101 * f[seed] + 57 * e[j] + (306 + 206 * b[j]) * (0.29 * u + 0.71 * u * u);
+    const curtain = S(0.24, 0.36, abs(x) / w) * S(711, 585, y);
+    const opacity = gate(u, 0, 0.28, 0.61, 1) * curtain;
+    if (opacity < 0.03) continue;
+    const shimmer = 0.54 + 0.46 * sin(12 * age + h[j] * 19);
+    const heat = opacity * (0.21 + 0.94 * shimmer ** 3) * (0.49 + 0.51 * lens);
+    const radius = (1.2 + 1.01 * a[j]) * sqrt(lens) / q;
+    const tilt = side * -0.18;
+    const ink = i % 7 === 1 ? ivory : i % 3 ? honey : paleGold;
+    dust(x, y, radius, radius * (1.3 + 2.87 * u), tilt, ink, heat);
+    if (i % 6 === 3) dust(x, y, radius * 3.4, radius * 4, tilt, ink, heat * 0.21);
+  }
+}
 function nightShow(w, dt, scene) {
   const g = view;
   const fade = S(0.91, 2.71, dt);
@@ -130,6 +170,7 @@ function nightShow(w, dt, scene) {
     }
   }
   driftClouds(w, dt);
+  trailingGold(w, dt);
   let shore = 0;
   for (let i = 0; i < shellCount; i++) {
     const shell = shellPool[i];
@@ -241,7 +282,7 @@ function shadeLetters(g, w, enter, opacity) {
   const sw = min(1.055, w / 1265);
   const cy = mix(402, 417, enter);
   const dx = mix(263 * sw, greetingSize(w) * 1.07, enter);
-  const r = mix(264 * sw, 1.12 * greetingSize(w), enter);
+  const r = mix(264 * sw, 1.15 * greetingSize(w), enter);
   g.save();
   glow(g, 0, cy, 822 * sw, [6, 10, 25], 0.92 * opacity, 0.57 - 0.17 * enter);
   for (let x = -1; x <= 1; x += 2) {
@@ -249,6 +290,6 @@ function shadeLetters(g, w, enter, opacity) {
     glow(g, x * 1.62 * dx, cy - 0.31 * r, 0.97 * r, [10, 8, 24], 0.84 * opacity, 1.22);
   }
   for (let i = 0; i < 4; i++)
-    glow(g, (i - 1.5) * dx, cy, r, [10, 9, 26], opacity * (0.78 + 0.1 * enter), 1.27 - 0.27 * enter);
+    glow(g, (i - 1.5) * dx, cy, r, [10, 9, 26], opacity * (0.78 + 0.15 * enter), 1.27 - 0.27 * enter);
   g.restore();
 }

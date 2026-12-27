@@ -13,6 +13,7 @@ function breach(w, v, alpha = 1) {
     z = 0.52 + 0.48 * min(1, w / 1220);
   const x0 = -w * 0.335,
     surface = 730;
+  impactSilk(x0, surface, t, min(1.16, z), false);
   const hit = gate(t, -0.16, 0.049, 0.116, 0.57) * alpha;
   const pressure = gate(t, -0.16, 0.105, 0.47, 1.32) * alpha;
   const wake = gate(t, -0.16, 0.16, 1.25, 2.38) * alpha;
@@ -133,4 +134,55 @@ function breach(w, v, alpha = 1) {
 // One flick of the tail propels the return stroke.
 function leapBeat(v) {
   return 3.46 * v + 1.23 * S(8.49, 9.54, v) + 0.78 * S(10.28, 11.59, v);
+}
+// Two counter-curling lips of the impact sheet. Each filament and its beads
+// sample one ballistic path under gravity with lateral water drag.
+function impactSilk(x, y, age, z, landing) {
+  if (age < 0 || age > 1.64) return;
+  const [a,b,c,d,e,f] = data;
+  const g = view;
+  const height = (landing ? 1.16 : 0.84) * sqrt(z);
+  const pressure = gate(age, 0, 0.11, 0.27, 1.16);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  glow(g, x, y - 22, 277 * z, landing ? koiLemon : seaGlass, pressure * 0.31, 0.33);
+  glow(g, x + age * z * 78, y - 3, (122 + 421 * age) * z,
+    landing ? koiCopper : seaGlass, pressure * 0.48, 0.069);
+  g.restore();
+  const steps = quality < 0.61 ? 27 : 43;
+  const thickness = sqrt(z / quality);
+  for (let j = 0; j < 24; j++) {
+    const seed = j + 67510;
+    const sign = j % 2 ? 1 : -1;
+    const opening = (j + b[seed]) / 24;
+    const delay = 0.03 + 0.13 * c[seed] + 0.061 * opening;
+    const velocity = (505 + 449 * opening + 127 * e[seed]) * height;
+    const kick = (landing ? 94 : 57) + sign * (114 + 464 * (1 - opening) + 148 * d[seed]);
+    const drag = 0.67 + 0.62 * a[seed];
+    const base = x + z * (sign * 38 + 31 * (a[seed] - 0.5));
+    const ink = j % 4 === 1 ? koiLemon : (landing && j % 3 === 2 ? koiCopper : seaGlass);
+    for (let n = 0; n < steps; n++) {
+      const k = 20130 + j * 43 + n;
+      const v = n / steps;
+      const flight = age - delay - v * 0.32;
+      if (flight <= 0 || flight > 1.34) continue;
+      const slowdown = exp(-drag * flight);
+      const vy = velocity * (1 - 0.403 * v);
+      const dy = flight * (vy - 919 * flight);
+      if (dy <= 2) continue;
+      const px = base + z * kick * (1 - slowdown) / drag;
+      const py = y - dy;
+      const tangent = Math.atan2(1838 * flight - vy - velocity * flight * 1.26, kick * z * slowdown);
+      const r = thickness * (1.22 + 0.66 * b[k]);
+      const strength = (1 - v * v) * (0.52 + 0.36 * f[k]) *
+        gate(flight, 0, 0.04, 0.24, 0.68) * S(0, 54, dy);
+      dust(px, py, r * 7.3, r, tangent, ink, strength * 0.68);
+      if (n % 4 === 0) dust(px, py, r * 12, r * 3.8, tangent, ink, strength * 0.21);
+      const spray = z * (10 + 101 * flight);
+      const bead = 1.84 * thickness * (0.6 + 1.6 * c[k] ** 4);
+      dust(px + spray * (a[k] - 0.5), py + spray * (e[k] - 0.5),
+        bead * 1.7, bead, tangent, j % 3 ? ink : ivory,
+        gate(flight, 0, 0.07, 0.4, 1.08) * (0.4 + 0.6 * d[k]));
+    }
+  }
 }

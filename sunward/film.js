@@ -61,6 +61,7 @@ function arrive(p) {
   const after = TL.YEAR_OUT - TL.CUT;
   if (time > after + 1.24) return;
   const silk = min(1, w / 1420);
+  const sweepGold = mix(-1.28, 1.28, S(4.46, 7.68, time));
 
   const fish = time > after - 0.6 ? courseBody(w, time, leapBeat(time)).rows : null;
   const glimmer = gate(time, 4.48, 4.68, 4.72, 5.57) + 0.53 * gate(time, 7.9, 8.23, 8.28, 8.97);
@@ -126,11 +127,17 @@ function arrive(p) {
     }
     let size = q * (1.7 + 3.36 * j[i] ** 2);
     const glint = 0.72 + 0.28 * cos(5 * p + 64 * h[i]);
-    let color = i % 5 ? fog : blush;
-    if (h[i] < 0.86 * ready || pull > 0) color = i % 4 ? warm : ivory;
+    const glimmer = S(0.28, 0, abs((fx - fy * 0.45) / (502 * sw) - sweepGold));
+    const copper = h[i] + 0.19 * sin(0.009 * fy + 1.7 * nibClock) + 0.0031 * fy;
+    const rim = copper > 0.95 ? ochre : copper > 0.65 ? warm : pearl;
+    let color = i % 6 === 0 ? ivory : i % 5 === 0 ? paleGold : rim;
+    if (age < 0.28 && b[i] < 0.6) color = apricot;
+    if (glimmer > 0.54 && i % 3) color = paleGold;
+    if (glimmer > 0.07 && i % 251 === 0)
+      north(view, x, 416 + y, (6 + 8 * j[i]) * sw, paleGold, glimmer * 0.95, 0.16);
     let lum =
       (glint *
-        (0.63 + 1.4 * d[i]) *
+        (0.47 + 1.16 * d[i] + 0.83 * glimmer) *
         sqrt(ready) *
         (1 - S(0.54, 1, sweep)) *
         (0.86 + 0.14 * sin(8 * time + fx * 0.012)) *
@@ -150,7 +157,8 @@ function arrive(p) {
   }
 }
 function smith(dt) {
-  let [a, b, c, d, e, f, h, j] = data;
+  const [a, b, c, d, e, f, h, j] = data;
+  const flash = gate(dt, 0, 0.095, 0.145, 0.61);
   for (let i = 0; i < 11200 * quality; i++) {
     let lag = (i % 5) * 0.94 + b[i] * 0.64;
     if (i % 9 === 0) lag = 0;
@@ -169,7 +177,11 @@ function smith(dt) {
     let glow = gate(u, 0, 0.06, 0.46 + h[i], 1.56 + j[i]);
     let length = (3 + 32 * (1 - v) + 4 * u) * speed;
     let angle = Math.atan2(vy * (1 - v) * 1.8 + 436 * u, vx * (1 - v));
-    let col = c[i] < 0.19 ? scarlet : c[i] < 0.71 ? nectar : ivory;
+    const col = c[i] < 0.27 ? scarlet : c[i] < 0.68 ? nectar : c[i] < 0.84 ? paleGold : ivory;
+    if (radial && i % 4 === 0 && flash) {
+      const radius = 34 + 95 * u;
+      dust(x, y, radius * speed, 0.66 + 0.64 * speed, theta, col, flash * speed);
+    }
     let lum =
       glow *
       (0.32 + 0.77 * speed) *
@@ -220,8 +232,10 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     dt = t - TL.ZERO,
     w = aspect * 1000;
   const g = view;
-  const red = gate(dt, -0.01, 0.22, 0.48, 3.65) * 0.59;
-  const shade = mix(0.31, 0.74, S(22, 27, p)) + 0.13 * S(1, 5, dt);
+  const red = gate(dt, -0.01, 0.19, 0.8, 4.35) * 0.82 +
+    gate(dt, 2.75, 4.83, 5.34, 7.14) * 0.22 + S(9.7, 11.81, dt) *
+    (0.17 + 0.12 * sin(dt * 1.06) + 0.22 * gate(dt, 14.24, 15.91, 16.52, 18.33));
+  const shade = mix(0.26, 0.81, S(22, 27, p)) + 0.085 * S(1, 5, dt);
 
   const center = 0;
   const heart = t - TL.COUNT_IN - floor(t - TL.COUNT_IN);
@@ -250,6 +264,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   }
   if (dt < 0) {
     yearLights(w, t);
+    flyingGold(w, t);
     const v = p - TL.CUT;
     if (t < TL.PEN.old[0] + 0.42) firstLeap(w, t, 733);
     if (t >= TL.LEAD) {
@@ -260,6 +275,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     }
     if (t >= TL.COUNT_IN) {
       midnightSky(w, t, pulse);
+      fiveTides(w, t);
       glow(g, 0, 417, 434, [255, 155, 55], 0.127 + 0.068 * pulse);
       lanternNumber(t, heart, pulse);
     }
@@ -290,6 +306,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
   midnightStar(g, w, dt);
+  lastDrop(g, w, t);
   finishSilk(g, w, t);
   yearEve(g, w, t);
   newYearMark(g, w, dt);

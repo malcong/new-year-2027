@@ -51,7 +51,7 @@ function rippledPlane(cam) {
   g.globalCompositeOperation = 'screen';
   {
     // Project the underside of the water by horizontal depth slices.
-    const maxY = 316 - 145 * u;
+    const maxY = 322 - 103 * u;
     const steps = quality < 0.61 ? 64 : 122;
 
     for (let j = 0; j < steps; j++) {
@@ -66,7 +66,7 @@ function rippledPlane(cam) {
       const scale = (0.7 + (0.3 * w) / 1660) * (1.58 - 0.94 * q);
       const width = 1460 * scale;
       const z = (403 * d - t * 46 + 12 * sin(13 * q + t) + 1280) % 634;
-      g.globalAlpha = (0.31 + 0.28 * focus) * S(0.998, 0.41, q);
+      g.globalAlpha = (0.29 + 0.27 * focus) * S(0.998, 0.41, q);
       let x0 = sx + (dx + ix) * scale;
       x0 -= width * ceil((x0 + w * 0.5) / width);
       for (let x = x0; x < w * 0.5; x += width)
@@ -100,7 +100,7 @@ function radiance(cam) {
     [a, b, c, d, e, f] = data;
   g.save();
   g.globalCompositeOperation = 'screen';
-  glow(g, sx, sy, 1070, [54, 158, 154], 0.38, 0.76);
+  glow(g, sx, sy, 1070, [54, 158, 154], 0.31, 0.76);
   glow(g, sx, sy, 777, seaGlass, 0.21, 0.37);
   glow(g, sx, sy + 21, 408, [255, 226, 166], 0.33, 0.41);
   // Clusters of shafts diverge from a shared slit of light. The broader
@@ -116,7 +116,7 @@ function radiance(cam) {
     g.save();
     g.translate(x, sy);
     g.rotate(phi);
-    const opacity = (0.043 + 0.109 * c[j]) * (0.7 + 0.29 * cos(6 * f[j] + 1.42 * t)) * (30 / n);
+    const opacity = (0.038 + 0.086 * c[j]) * (0.7 + 0.29 * cos(6 * f[j] + 1.42 * t)) * (30 / n);
     const size = 13 + 103 * e[j] ** 2;
     glow(g, 0, 202, size, abs(arc) < 0.16 ? balmy : seaGlass, opacity, l / size);
     if (i % 4 === 0) glow(g, 0, 293, 5, pearl, opacity * 0.48, l / 6);
@@ -217,14 +217,65 @@ function silverFish(cam) {
   }
   g.restore();
 }
+// A moving slit of warm light follows the camera through the waterline.
+// Its two caustics are stretched differently by the near and far wave faces.
+function sunFold(cam) {
+  const {sx, w, t, level} = cam;
+  const shift = S(0.65, TL.SURFACE.jump, t);
+  const fade = S(TL.SURFACE.clear, 2.01, t);
+  const g = view, [a,b,c,d,e,f,h] = data;
+  const x0 = mix(sx, -w * 0.108, shift);
+  const y0 = max(8, level);
+  const aperture = min(514, w * 0.34);
+  const sling = 0.39 - 0.12 * shift;
+  if (!fade) return;
+  g.save();
+  g.translate(x0,y0);
+  g.globalCompositeOperation = 'screen';
+  glow(g, 0, 0, aperture, [251, 194, 123], 0.31 * fade, 0.23);
+  glow(g, -76, 49, 634, [36, 148, 158], 0.21 * fade, 0.58);
+  for (let j = 0; j < 10; ++j) {
+    const k = 3800 + j;
+    const bend = sin(1.43 * t + 9 * b[k]);
+    const u = a[k] - 0.5;
+    const x = aperture * (u + 0.14 * bend);
+    g.save();
+    g.translate(x,0);
+    g.rotate(sling - 0.58 * u + 0.08 * bend);
+    const width = 18 + 65 * c[k];
+    const col = abs(u) > 0.25 ? seaGlass : balmy;
+    const power = fade * (0.038 + 0.072 * f[k]) * (0.69 + 0.31 * cos(2.1*t+8*a[k]));
+    glow(g, 0, 112, width, col, power, (423 + 197 * d[k]) / width);
+    glow(g, -0.6 * width, 225, width * 0.29, col, 0.66 * power, 1540 / width);
+    g.restore();
+  }
+  g.restore();
+  // One small strand of fireflies from the cover spiral disperses in the beam.
+  const z = sqrt(quality);
+  for (let i = 0; i < 1580 * quality; i++) {
+    const k = 64800 + i;
+    const height = a[k] * 705;
+    const s = (0.8 * t - a[k] * 3.8) + TAU * (b[k] > 0.5 ? 0.5 : 0);
+    const reach = aperture * (0.17 + 0.48 * a[k]);
+    const x = x0 - height * sling + reach * (cos(s) + (e[k] - 0.5) * (0.12 + 1.26 * c[k] ** 3));
+    const y = y0 + height + 26 * sin(s) + (h[k] - 0.5) * (29 + 308 * c[k] ** 3);
+    if (y < level) continue;
+    const exposure = (0.58 + 0.42 * sin(7 * e[k] + 2.88 * t)) *
+      S(0, 38, y - level) * S(1, 0.05, a[k]) * fade;
+    const r = (1.12 + 2.8 * d[k] ** 3) / z;
+    dust(x, y, r * 1.68, r, -1.1, i % 5 ? seaGlass : balmy, 0.59 * exposure);
+    if (!(i % 29)) dust(x, y, r * 6, r * 4, 0, balmy, 0.25 * exposure);
+  }
+}
 function seaSequence(cam) {
   const { w } = cam,
     g = view;
   g.save();
-  g.fillStyle = grad(g, 0, 1000, ['#124652', '#0b374d', '#082845', '#091a34', '#080f28']);
+  g.fillStyle = grad(g, 0, 1000, ['#0d4652', '#09354a', '#06243d', '#081735', '#090f28']);
   g.fillRect(-w / 2, 0, w, 1000);
   if (cam.level < 320) rippledPlane(cam);
   radiance(cam);
+  sunFold(cam);
   suspended(cam, false);
   if (cam.level < 665) silverFish(cam);
   suspended(cam, true);

@@ -1,9 +1,9 @@
 // The visual and audio cues share salvos.json. Each mineral has a cooler
 // outer flame and a warmer incandescent centre.
 const powders = [
-  [228, 52, 32], [255, 154, 43], [158, 210, 247],
-  [237, 56, 79], [40, 197, 165], [144, 106, 222],
-  [61, 141, 217], [231, 86, 145], [93, 192, 137],
+  [224, 34, 17], [255, 157, 43], [151, 206, 248],
+  [232, 32, 57], [30, 193, 160], [153, 106, 235],
+  [61, 139, 221], [241, 86, 153], [93, 192, 137],
 ];
 const coals = [
   [255, 167, 65], [255, 214, 128], [192, 238, 255],
@@ -11,6 +11,12 @@ const coals = [
   [144, 223, 248], [255, 173, 207], [255, 215, 107],
 ];
 
+// Delayed ignition of a second mineral at the outer ends of the stars.
+const tips = [
+  [237, 52, 31], [244, 93, 31], [99, 174, 231],
+  [234, 72, 94], [255, 197, 83], [136, 201, 255],
+  [85, 222, 195], [237, 137, 223], [193, 230, 111],
+];
 // Evaluate every star from its launch time. A shutter samples a short
 // section of its trajectory so a low frame rate still shows continuous arcs.
 function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 0) {
@@ -19,12 +25,15 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const willow = type === 1, palm = type === 4, silver = type === 2;
   const seed = (key * 419 + lightSeed) % 56000;
   const hero = !small && rank === 0 && r > 84;
+  const peony = hero && (type === 0 || type === 3 || type === 7);
+  const fan = hero && (palm || type === 6);
+  const gilded = hero && willow;
   const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality);
   const count = small ? 22 : rank === 2 ? 33 : rank === 1 ? 61 :
     floor((69 + r * 0.39) * (willow ? 1.08 : 1));
-  const n = ceil(count * fidelity);
+  const n = ceil(count * fidelity * (peony ? 1.19 : 1));
   const sections = small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
-  const powder = powders[type], gold = coals[type];
+  const powder = powders[type], gold = coals[type], tip = tips[type];
   const u = age / life, pop = S(0.19, 0, u) * alpha;
   const g = view;
   if (!small) {
@@ -39,29 +48,46 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const wind = r * (0.064 + 0.076 * h[seed]);
   const pitch = TAU * e[seed];
   const families = 9 + floor(4 * c[seed]);
+  const petals = 6 + floor(3 * a[seed]);
+  const breathe = gate(u, 0.17, 0.45, 0.62, 0.94);
   const reach = willow ? 4.1 : palm ? 4.8 : 5.9;
   const linger = willow ? 0.55 : palm ? 0.31 : hero ? 0.265 : 0.187;
   const width = (small ? 0.94 : 0.84 + 0.28 * z) / fidelity;
-  const gain = alpha * (small ? 1.12 : hero ? 1.78 : 1.35);
+  const gain = alpha * (small ? 1.12 : gilded ? 1.56 : hero ? 1.78 : 1.35) *
+    (hero ? 0.58 + 0.42 * S(0, 0.16, u) : 1);
   for (let i = 0; i < n; i++) {
     const j = seed + i;
     const span = willow ? 0.76 + 0.24 * d[j] : 0.57 + 0.43 * d[j];
     const p = u / span;
     if (p >= 1) continue;
     const inner = i % 5 === 1;
-    const theta = palm && !inner
+    const middle = peony && i % 5 === 2;
+    // The two peony shells are staggered by half a petal. Fans lift in
+    // diverging sprays. A lower necklace of embers completes the arc.
+    const theta = fan && !inner
+      ? -PI * 0.5 + ((i % families) / (families - 1) - 0.5) * 4.08 +
+        (c[j] - 0.5) * 0.18 + 0.33 * (e[seed] - 0.5)
+      : palm && !inner
       ? ((i % families) * TAU) / families + 0.12 * (c[j] - 0.5) + pitch
       : i * GOLD + pitch + 0.078 * (c[j] - 0.5);
     const front = 2 * l[j] - 1;
     const perspective = 1 + 0.135 * front;
     const plane = silver || palm ? 0.32 : 0.95;
-    const rad = r * sqrt(1 - plane * front * front) * perspective *
-      (inner ? 0.46 : 1.03) * (0.876 + 0.224 * b[j]);
+    const floret = peony ? cos(petals * (theta - pitch)) : 0;
+    const rad = r * (peony
+      ? (inner ? 0.34 : middle ? 0.59 - 0.094 * floret : 0.961 + 0.167 * floret) *
+        (0.957 + 0.086 * b[j]) * (1 + 0.064 * front)
+      : sqrt(1 - plane * front * front) * perspective *
+        (inner ? 0.46 : 1.03) * (0.876 + 0.224 * b[j]));
     const vx = cos(theta) * rad, vy = sin(theta) * rad * 0.965;
-    const gravity = r * (willow ? 1.44 : palm ? 0.99 : 0.68) * (0.66 + 0.61 * f[j]);
+    const gravity = r * (gilded ? 1.68 : willow ? 1.44 : fan ? 1.14 : 0.68) *
+      (0.66 + 0.61 * f[j]);
+    // A fanned star bends under drag, a willow straightens as it drops.
+    const curl = fan ? r * (c[j] - 0.5) * 0.68 : 0;
+    const late = u > 0.31 + 0.19 * b[j];
     // A second colour opens at the tips after the initial gold flash.
-    const hotTip = !small && !inner && (type === 0 || type === 3 || willow);
-    const hue = inner ? gold : powder;
+    const hotTip = !small && !inner && willow;
+    const hue = inner ? gold : middle ? gold : powder;
     const bright = gain * (0.48 + 0.64 * a[j]) * (1 + 0.33 * front) * S(1, 0.49, p);
     const trail = min(u * 0.92, linger * (0.73 + 0.74 * h[j]));
     const thick = width * (1.23 + 0.88 * e[j]) * perspective;
@@ -71,7 +97,7 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
     let drag = exp(-reach * u), prevX = 0, prevY = 0;
     for (let k = 0; k <= sections; k++, drag *= ratio) {
       const time = u - step * k;
-      const X = x + vx * (1 - drag) + wind * time * time;
+      const X = x + vx * (1 - drag) + wind * time * time + curl * time * (1 - time);
       const Y = y + vy * (1 - drag) + gravity * time * time;
       // Leave a gap of dark air above the water. Late willow tips lose
       // their heat first, while their earlier, higher sparks remain visible.
@@ -80,9 +106,24 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
         const s = width * (small ? 1.37 : 1.41 + 1.05 * z) * (0.85 + 0.53 * b[j]);
         const flicker = cos((17 + 13 * e[j]) * age + a[j] * 49);
         const light = bright * heat * (1.64 + 0.61 * flicker);
-        const head = inner || i % 11 === 0 ? ivory : hotTip && p < 0.17 + 0.12 * f[j] ? gold : hue;
+        const head = inner || i % 11 === 0 ? ivory :
+          hotTip && p < 0.17 + 0.12 * f[j] ? gold : late && !small ? tip : hue;
         dust(X, Y, s * 1.62, s, theta, head, light);
-        if (!small) dust(X, Y, s * 5, s * 4, theta, hue, light * 0.17);
+        if (!small) dust(X, Y, s * 5, s * 4, theta, hue, light * (peony ? 0.21 : 0.17));
+        if (peony && !inner && breathe > 0.01) {
+          // Secondary grains catch the light from the still burning tip.
+          const flame = light * breathe;
+          dust(X, Y, 3.8 * s, 2.4 * s, theta, tip, 0.27 * flame);
+          if (i % 7 === 0) dust(X, Y, 1.6 * s, s, theta, ivory, 0.53 * flame);
+        }
+        if (fan && !inner && late && i % 3 === 1) {
+          // Tiny amber and cyan beads separate from the peacock spray.
+          for (let m = -1; m <= 1; ++m) {
+            const offset = 0.12 * r * breathe * m;
+            dust(X - offset * sin(theta), Y + offset * cos(theta) + u * r * 0.085,
+              s * 1.93, s, theta, m ? gold : tip, light * breathe * 1.05);
+          }
+        }
         if (hero && i % 3 === 0 && u > 0.26) {
           // Short branching crackle. Children inherit the parent's momentum.
           const split = u - (0.26 + 0.28 * c[j]);
@@ -103,18 +144,21 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
         const t = Math.atan2(dy, dx), length = sqrt(dx * dx + dy * dy);
         // Fade close-spaced samples near the apex instead of burning them white.
         const exposure = min(1, length * 0.37 + 0.075) * S(0, 0.077, time);
-        const shine = bright * (1 - 0.91 * back) * (willow ? 1.63 : 1.12) *
+        const shine = bright * (1 - 0.91 * back) * (gilded ? 1.34 : willow ? 1.63 : 1.12) *
           (0.54 + 0.64 * d[ix]) * exposure * heat;
         dust((prevX + X) * 0.5, (prevY + Y) * 0.5, 0.74 + length * 1.22,
-          thick * (1 - 0.42 * back), t, back > 0.61 ? gold : hue, shine);
+          thick * (1 - 0.42 * back), t, back > (peony ? 0.79 : 0.61) ? gold : late && back < 0.3 ? tip : hue, shine);
         if (!small && c[ix] > 0.58) {
           const spark = thick * (0.55 + 1.06 * f[ix]);
           dust(X + back * (b[ix] - 0.5) * 12, Y + back * back * 21 * h[ix],
-            spark * 1.53, spark, t, gold, shine * 1.91);
-          if (willow && h[ix] > 0.54)
-            dust(X + 23 * (c[ix] - 0.5), Y + 134 * f[ix] * time * time + 8,
-              spark * 0.8, spark * 1.58, 0.113, ivory,
-              bright * heat * (0.47 + 0.45 * cos(age * 15 + 128 * f[ix])));
+            spark * 1.53, spark, t, peony && b[ix] > 0.19 ? powder : gold, shine * 1.91);
+          if (gilded && h[ix] > 0.36 && u > 0.17) {
+            const fall = 0.24 * r * f[ix] * u * u;
+            const rain = bright * heat * S(0.17, 0.44, u) *
+              (0.51 + 0.48 * cos(age * 13 + 128 * f[ix]));
+            dust(X + 21 * (c[ix] - 0.5) + fall * 0.16, Y + 2 * fall + 3,
+              spark * 0.86, spark * (1.72 + 2.76 * u), -0.11, ivory, rain * 1.28);
+          }
         }
       }
       prevX = X;
@@ -133,7 +177,7 @@ function fireYear(w, dt) {
     y0 = 402;
   const [a, b, c, d, e, f, h, l] = data;
   const density = sqrt(quality) * min(1, 0.48 + 0.74 * z);
-  const count = floor(1860 * density),
+  const count = floor(2200 * density),
     width = sqrt(z / density);
   const g = view;
   g.save();
@@ -144,6 +188,16 @@ function fireYear(w, dt) {
     const time = first + ((formed - first - 0.89) * m) / 3;
     if (dt < time) continue;
     const mines = m === 3 ? 6 : 9;
+    const cool = S(5.86, 7.43, dt);
+    // A glint runs the full arc length, followed by a warm, feathery wake.
+    const brush = (dt - time - 0.19) / 0.69;
+    const echo = (dt - time - 2.06) * 0.54;
+    const mark = brush < 1.32 ? brush : echo;
+    if (mark >= 0 && mark < 1.12) {
+      const site = path[floor(320 * clamp(mark))];
+      const alpha = gate(mark, 0, 0.11, 0.94, 1.12) * (brush < 1.32 ? 1 : 0.77);
+      north(g, x0 + z * site[0], y0 + z * site[1], 23 * z, warm, alpha);
+    }
     for (let k = 0; k < mines; k++) {
       const index = 20013 + 127 * m + k;
       const origin = path[floor((320 * (k + 0.5)) / mines)];
@@ -168,7 +222,7 @@ function fireYear(w, dt) {
         );
     }
     for (let i = 0; i < count; i++) {
-      const j = 2000 + 2001 * m + i;
+      const j = 2000 + 2240 * m + i;
       const q = a[j],
         slot = floor(q * mines);
       const origin = path[floor((320 * (slot + 0.5)) / mines)];
@@ -194,12 +248,15 @@ function fireYear(w, dt) {
       const s = width * (1.65 + 3.06 * b[j] ** 3 + 1.06 * twinkle);
       const power =
         S(0, 0.12, age) * (0.51 + 1.24 * twinkle + 0.55 * d[j]) * (1 - loose) * (0.94 - 0.51 * f[j] ** 5);
-      const cool = S(5.86, 7.43, dt);
       const wash = (line[1] + 168) / 339;
-      const ink = i % 5 === 0 ? ivory : f[j] < cool * 0.74 ? pearl :
-        wash > 0.57 + 0.32 * h[j] ? (i % 4 ? nectar : coral) : warm;
-      dust(x, y, s * (1.07 + 1.12 * loose + 1.7 * (1 - settle)), s, angle, ink, power);
-      if (i % 9 === 0) dust(x, y, s * 6, s * 4, angle, nectar, 0.19 * power);
+      const ink = i % 7 === 0 ? ivory : f[j] < cool * 0.74 ? pearl :
+        wash > 0.48 + 0.37 * h[j] ? (i % 4 ? goldInk : coral) : fineGold;
+      const gleam = S(0.17, 0, abs(mark - q)) * settle;
+      const filament = i % 3 === 0 && settle > 0.94 && loose < 0.03;
+      dust(x, y, s * (1.07 + 1.12 * loose + 1.7 * (1 - settle) + (filament ? 0.9 : 0)),
+        s * (filament ? 0.77 : 1), filament ? Math.atan2(-line[3], line[4]) : angle,
+        gleam > 0.72 && i % 2 ? ivory : ink, power * (1.05 + 0.91 * gleam));
+      if (i % 10 === 0) dust(x, y, s * 6, s * 4, angle, wash > 0.5 ? coral : nectar, 0.18 * power);
       if (i % 174 === 5 && twinkle > 0.58) north(g, x, y, 12 * width, ivory, 0.55 * twinkle * power);
     }
   }

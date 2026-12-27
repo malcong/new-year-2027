@@ -14,8 +14,8 @@ function finSpine(points, length, beat, side) {
   }
   return { rows, Z, beat, side };
 }
-const koiCopper = [246, 108, 37],
-  koiRouge = [225, 50, 23],
+const koiCopper = [246, 105, 42],
+  koiRouge = [213, 54, 38],
   koiOpal = [159, 223, 250],
   koiLemon = [255, 221, 128];
 // The caustic is sampled at the world position of a particle, then modulated
@@ -85,7 +85,7 @@ function waterThreads(body, t, alpha, mode, source = 0) {
       0.61 * r,
       theta,
       balmy,
-      alpha * (0.085 + sheen * 0.23 * shine),
+      alpha * (0.069 + sheen * 0.17 * shine),
     );
     dust(
       x,
@@ -94,7 +94,7 @@ function waterThreads(body, t, alpha, mode, source = 0) {
       0.95 * r,
       theta,
       cos(0.21 * i - 1.74) > -0.2 ? koiRouge : (i % 8 === 2 ? koiLemon : pearl),
-      alpha * (i < 42 ? 0.238 : 0.107),
+      alpha * (i < 42 ? 0.172 : 0.093),
     );
     if (shine > 0.76 && i % 12 === 2)
       glint(
@@ -137,12 +137,23 @@ function waterThreads(body, t, alpha, mode, source = 0) {
     // This keeps the inner lobe from folding across itself in a tight turn.
     const root = rows[tail ? 78 : 26];
     const blade = tail ? 0.58 : 0.23;
-    const number = (tail ? 1780 : far ? 325 : 866) * k;
+    // Stagger a small number of luminous ridges between the loose grains.
+    // Project every ridge on the current spine, including at the crest.
+    const grains = floor((tail ? 1450 : far ? 266 : 666) * k);
+    const steps = k < 0.58 ? 32 : 47;
+    const ridges = (tail ? 11 : 7);
+    const number = grains + steps * ridges;
+    const fan = tail
+      ? (flash ? 1.11 : 0.98) * (0.95 + 0.16 * sin(beat * 0.71 + sign))
+      : far ? 0.44 : 0.9;
+    let prevX = 0, prevY = 0;
     for (let i = 0; i < number; i++) {
-      const j = 40190 + n * 2050 + i,
-        // A fold of silk defined by close, irregular rows of star dust.
-        v = i % 8 === 1 ? 0.978 : b[j] + 0.012 * sin(58 * b[j]),
-        s = a[j];
+      const j = 40190 + n * 2050 + i;
+      const silk = i >= grains;
+      const ridge = floor((i - grains) / steps), step = (i - grains) % steps;
+      const v = silk ? 0.07 + 0.915 * (ridge / (ridges - 1)) ** 0.82 :
+        i % 8 === 1 ? 0.967 : b[j] + 0.012 * sin(58 * b[j]);
+      const s = silk ? step / (steps - 1) : a[j];
       const span = tail ? 50 : 34;
       const reach = tail ? 0.62 + 0.37 * v : 0.69 + 0.3 * v;
       const back = (tail ? 70 : 21) + s * span * reach;
@@ -151,21 +162,40 @@ function waterThreads(body, t, alpha, mode, source = 0) {
         r1 = rows[ix + 1],
         p = back - ix;
       const flex = sin(beat - 5 * s + v * 1.51);
-      const fan = tail
-        ? (flash ? 1.12 : 0.91) * (0.91 + 0.15 * sin(beat * 0.71 + sign))
-        : far
-          ? 0.44
-          : 0.83;
       const off = tail
         ? 6 + fan * (s * (18 + 129 * v) + 51 * v * sin(s * PI) + 23 * s * flex)
         : (r[4] * (0.46 + 0.09 * v)) / Z +
           fan * (s * (60 + 61 * v) + 53 * v * sin(PI * s) + 14 * s * flex);
-      const sway = tail ? s * (22 * sin(beat - 6 * s) + 12 * v * sin(beat - 8 * s + v)) : 0;
-      const diff = Z * (off * sign + sway + (h[j] - 0.5) * (5 + 92 * d[j] ** 7 * s));
+      const sway = tail
+        ? s * (28 * sin(beat - 5 * s) + 16 * v * sin(beat - 8 * s + v))
+        : 13 * s * sin(beat * 1.09 + sign - 4 * s);
+      const curl = sin(beat * 0.85 + 2.1 * v - 6 * s);
+      const pleat = sign * s * (4 + 11 * s) * sin(9 * v - 2.7 * s + curl);
+      const trail = Z * (tail ? 105 : 48) * s * s * (0.78 + 0.39 * v + curl * 0.23);
+      const diff = Z * (off * sign + sway + pleat + (silk ? 0 : h[j] - 0.5) * (5 + 92 * d[j] ** 7 * s));
       const nx = mix(mix(r[2], r1[2], p), root[2], blade);
       const ny = mix(mix(r[3], r1[3], p), root[3], blade);
-      const px = mix(r[0], r1[0], p) + nx * diff;
-      const py = mix(r[1], r1[1], p) + ny * diff;
+      const px = mix(r[0], r1[0], p) + nx * diff + (flash ? -1 : 1) * ny * trail;
+      const py = mix(r[1], r1[1], p) + ny * diff - (flash ? -1 : 1) * nx * trail;
+      if (silk) {
+        if (step) {
+          const dx = px - prevX, dy = py - prevY;
+          const tangent = Math.atan2(dy, dx);
+          const length = min(24, sqrt(dx * dx + dy * dy) * 1.43);
+          const shimmer = 0.5 + 0.5 * cos(15 * s - beat * 1.45 - 5 * v);
+          const fade = (0.22 + 0.78 * shimmer) * gate(s,0,0.19,0.7 + 0.19 * v,1);
+          const light = alpha * fade * (0.23 + 0.46 * v + 0.17 * d[j]);
+          const hue = v > 0.84 ? koiLemon : s < 0.32 ? koiCopper :
+            flash ? apricot : ridge % 2 ? koiOpal : seaGlass;
+          const x = px - dx * 0.5, y = py - dy * 0.5;
+          dust(x, y, length, width * (1.05 + b[j] * 0.84), tangent, hue, light);
+          if (ridge % 2 === 0)
+            dust(x, y, length * 1.53, 6.6 * width, tangent, hue, light * 0.16);
+        }
+        prevX = px;
+        prevY = py;
+        continue;
+      }
       const rib = 0.46 + 0.54 * (0.5 + 0.5 * cos(67 * v + 1.5 * s)) ** 4;
       const shine = (0.36 + 0.53 * f[j]) * (0.67 + sheen * 0.33 * cos(beat * 0.8 + 6.28 * c[j]));
       const lumi =
@@ -175,9 +205,9 @@ function waterThreads(body, t, alpha, mode, source = 0) {
         (far ? 0.36 : 1) *
         (rib + 0.41 * v) *
         (1 - 0.4 * d[j]);
-      const hue = i % 4 === 1 ? ivory : v > 0.81 ? koiLemon : s < 0.31 ? copper : flash ? apricot : seaGlass;
+      const hue = i % 4 === 1 ? ivory : v > 0.81 ? koiLemon : s < 0.38 ? copper : flash ? apricot : seaGlass;
       const sz = width * (1.06 + 1.78 * e[j] ** 2);
-      dust(px, py, sz * (1.55 + 2.4 * v), sz, r[5] - sign * (0.4 - 0.39 * s), hue, lumi * 1.57);
+      dust(px, py, sz * (1.31 + 1.99 * v), sz, r[5] - sign * (0.4 - 0.39 * s), hue, lumi * 1.47);
       if (i % 24 === 2) dust(px, py, sz * 10, sz * 3.4, r[5], hue, lumi * 0.24);
     }
   }
