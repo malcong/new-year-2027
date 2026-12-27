@@ -11,6 +11,7 @@ const nectar = [255, 158, 59],
   fog = [173, 222, 227],
   scarlet = [232, 59, 26];
 function currents(t, w, k, eddy) {
+  if (k <= 0) return;
   const [a, b, c, d, e, f, h, j, l] = data;
   for (let i = 0; i < 5250 * quality; i++) {
     let u = (a[i] + t * 0.065) % 1,

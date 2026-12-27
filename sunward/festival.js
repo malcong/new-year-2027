@@ -66,7 +66,7 @@ function blessings(w, dt) {
 let smokePlate;
 function driftClouds(w, dt) {
   if (dt <= TL.FIRE.night) return;
-  const h = min(278, ceil(screenCanvas.height * 0.34));
+  const h = min(278, ceil(screenCanvas.height * (quality < 0.54 ? 0.24 : 0.34)));
   const width = ceil(w * h / 1000);
   if (!smokePlate || smokePlate.width !== width || smokePlate.height !== h)
     smokePlate = sheet(width, h);

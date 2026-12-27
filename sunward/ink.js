@@ -234,12 +234,38 @@ function skyImage(w, depth) {
   const image = layers[depth];
   if (quality >= 0.6) return image;
   const width = screenCanvas.width;
-  if (!preview[depth] || preview[depth].width !== width) {
-    const small = sheet(width, ceil(screenCanvas.height * (depth === 0 ? 0.75 : 0.49)));
+  const height = ceil(screenCanvas.height * (depth === 0 ? 0.75 : 0.49));
+  if (!preview[depth] || preview[depth].width !== width || preview[depth].height !== height) {
+    const small = sheet(width, height);
     small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
     preview[depth] = small;
   }
   return preview[depth];
+}
+// Only the diffuse light needs a smaller buffer on software renderers.
+// Keep the ridge silhouettes and moving sparks at the full output resolution.
+let airPlate;
+function airLight(g, w, local) {
+  if (quality >= 0.6) {
+    dusk(g, w, local);
+    eveningLight(g, w, local);
+    return;
+  }
+  const width = ceil(screenCanvas.width * 0.39);
+  const height = ceil(screenCanvas.height * 0.39 * 0.75);
+  if (!airPlate || airPlate.width !== width || airPlate.height !== height)
+    airPlate = sheet(width, height);
+  const light = airPlate.getContext('2d', {alpha: false});
+  light.setTransform(1, 0, 0, 1, 0, 0);
+  light.fillStyle = '#000';
+  light.fillRect(0, 0, width, height);
+  light.setTransform(width / w, 0, 0, height / 750, width * 0.5, 0);
+  dusk(light, w, local);
+  eveningLight(light, w, local);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.drawImage(airPlate, -w * 0.5, 0, w, 750);
+  g.restore();
 }
 function sky(w, t, shade, red) {
   const g = view, local = t - TL.CUT + TL.LEAD, dt = local - TL.ZERO;
@@ -274,8 +300,7 @@ function sky(w, t, shade, red) {
     if (i % 7 === 0) glow(g, x, y, 4 + k * 5, warm, lum * 0.36);
   }
   g.restore();
-  dusk(g, w, local);
-  eveningLight(g, w, local);
+  airLight(g, w, local);
   const mid = 1.042 + push * 0.84;
   const near = 1.072 + push * 1.34;
   g.save();

@@ -38,6 +38,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             if (new Set(layers).size!==3 || layers.some((c,d)=>c!==skyImage(w,d)))
                 throw Error('sky and mountain caches');
             for (let t of [2.4,5.8,11.6,22.33,27.92,31.6,42.5,47.22])frame(t);
+            if (tier==='eco') {
+                const plate=airPlate, atlas=lightAtlas;
+                frame(11.4);
+                if(!plate || plate!==airPlate || atlas!==lightAtlas ||
+                   !softLights.size || softLights.size>80)throw Error('light cache');
+            }
         }""")
     page.evaluate("""()=>{
         const art=galaxy, skin=waterThreads;

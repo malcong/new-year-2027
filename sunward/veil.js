@@ -83,7 +83,7 @@ const strokeScratch = new Float32Array(149 * 7);
 function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
   if (k < 0.007 || prefix <= tail + 0.003) return;
   let g = view,
-    steps = quality < 0.6 ? 88 : 148,
+    steps = quality < 0.38 ? 64 : quality < 0.6 ? 88 : 148,
     low = quality < 0.6;
   const path = strokeScratch;
   let dist = points.length - 1;
@@ -138,7 +138,7 @@ function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   // Strands split and reunite along the length. Quiet zones become flying white.
-  let count = low ? 40 : 87;
+  let count = quality < 0.38 ? 24 : low ? 40 : 87;
   for (let i = 0; i < count; i++) {
     let base = ((i + 0.5) / count) * 2 - 1,
       z = rng0(),
@@ -154,7 +154,7 @@ function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
     let gain = (highlight ? 0.6 : 0.35) * (0.22 + 0.76 * z) * k * mass * energy * (bloomInk ? 0.76 : 1);
     g.strokeStyle = tint(col);
     g.lineWidth = (thick ? 6 + 7 * z : hair ? 1.36 + z : 0.55 + 1.48 * z) * (low ? 1.45 : 1);
-    g.globalAlpha = clamp(gain * (thick ? 0.125 : hair ? 0.96 : 0.7) * (low ? 1.65 : 1));
+    g.globalAlpha = clamp(gain * (thick ? 0.125 : hair ? 0.96 : 0.7) * (quality < 0.38 ? 2.12 : low ? 1.65 : 1));
     g.beginPath();
     let startAt = start + floor(seed0 * steps * 0.047),
       end = stop - floor(steps * 0.079 * z);

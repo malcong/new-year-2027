@@ -124,7 +124,8 @@ function penTip(path, u, cx, base, z, alpha) {
   g.save();
   g.globalCompositeOperation = 'screen';
   g.lineCap = 'round';
-  for (let i = 0; i < 24; i++) {
+  const skip = quality < 0.38 ? 2 : 1;
+  for (let i = 0; i < 24; i += skip) {
     const across = (i - 11.5) / 11.7;
     const reach = floor(26 + 51 * b[i]);
     g.beginPath();

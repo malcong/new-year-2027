@@ -772,7 +772,7 @@ let quality = 1,
   aspect = 1,
   scale = 1;
 function fit() {
-  const budget = quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
+  const budget = quality < 0.38 ? 237000 : quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
   const ratio = min(
     devicePixelRatio || 1,
     2,
@@ -783,7 +783,8 @@ function fit() {
   const height = max(8, Math.round(innerHeight * ratio));
   if (screenCanvas.width !== width) screenCanvas.width = width;
   if (screenCanvas.height !== height) screenCanvas.height = height;
-  aspect = screenCanvas.width / screenCanvas.height;
+  // A pixel of rounding should never invalidate a mountain or swim cache.
+  aspect = max(1, innerWidth) / max(1, innerHeight);
   scale = min(1, aspect);
 }
 const mixColor = (a, b, f) => a.map((x, i) => x + (b[i] - x) * clamp(f));
@@ -800,8 +801,30 @@ function sheet(w, h) {
   c.height = h;
   return c;
 }
+// A few dozen pigments recur in hundreds of soft lights. Reuse one feathered
+// stamp per pigment on slower displays. Limit the cache for interpolated colours.
+const softLights = new Map();
+const lightAtlas = sheet(960, 768);
 function glow(g, x, y, r, c, opacity, ratio = 1) {
   if (r <= 0 || opacity <= 0) return;
+  if (quality < 0.6 && g === view && opacity <= 1) {
+    const key = (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]);
+    let cell = softLights.get(key);
+    if (cell === undefined && softLights.size < 80) {
+      cell = softLights.size;
+      softLights.set(key, cell);
+      glow(lightAtlas.getContext('2d'), cell % 10 * 96 + 48,
+        floor(cell / 10) * 96 + 48, 48, c, 1);
+    }
+    if (cell !== undefined) {
+      const a = g.globalAlpha;
+      g.globalAlpha = a * opacity;
+      g.drawImage(lightAtlas, cell % 10 * 96, floor(cell / 10) * 96, 96, 96,
+        x - r, y - r * ratio, r * 2, 2 * r * ratio);
+      g.globalAlpha = a;
+      return;
+    }
+  }
   g.save();
   g.translate(x, y);
   g.scale(1, ratio);
@@ -1580,12 +1603,38 @@ function skyImage(w, depth) {
   const image = layers[depth];
   if (quality >= 0.6) return image;
   const width = screenCanvas.width;
-  if (!preview[depth] || preview[depth].width !== width) {
-    const small = sheet(width, ceil(screenCanvas.height * (depth === 0 ? 0.75 : 0.49)));
+  const height = ceil(screenCanvas.height * (depth === 0 ? 0.75 : 0.49));
+  if (!preview[depth] || preview[depth].width !== width || preview[depth].height !== height) {
+    const small = sheet(width, height);
     small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
     preview[depth] = small;
   }
   return preview[depth];
+}
+// Only the diffuse light needs a smaller buffer on software renderers.
+// Keep the ridge silhouettes and moving sparks at the full output resolution.
+let airPlate;
+function airLight(g, w, local) {
+  if (quality >= 0.6) {
+    dusk(g, w, local);
+    eveningLight(g, w, local);
+    return;
+  }
+  const width = ceil(screenCanvas.width * 0.39);
+  const height = ceil(screenCanvas.height * 0.39 * 0.75);
+  if (!airPlate || airPlate.width !== width || airPlate.height !== height)
+    airPlate = sheet(width, height);
+  const light = airPlate.getContext('2d', {alpha: false});
+  light.setTransform(1, 0, 0, 1, 0, 0);
+  light.fillStyle = '#000';
+  light.fillRect(0, 0, width, height);
+  light.setTransform(width / w, 0, 0, height / 750, width * 0.5, 0);
+  dusk(light, w, local);
+  eveningLight(light, w, local);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.drawImage(airPlate, -w * 0.5, 0, w, 750);
+  g.restore();
 }
 function sky(w, t, shade, red) {
   const g = view, local = t - TL.CUT + TL.LEAD, dt = local - TL.ZERO;
@@ -1620,8 +1669,7 @@ function sky(w, t, shade, red) {
     if (i % 7 === 0) glow(g, x, y, 4 + k * 5, warm, lum * 0.36);
   }
   g.restore();
-  dusk(g, w, local);
-  eveningLight(g, w, local);
+  airLight(g, w, local);
   const mid = 1.042 + push * 0.84;
   const near = 1.072 + push * 1.34;
   g.save();
@@ -1825,7 +1873,7 @@ const strokeScratch = new Float32Array(149 * 7);
 function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
   if (k < 0.007 || prefix <= tail + 0.003) return;
   let g = view,
-    steps = quality < 0.6 ? 88 : 148,
+    steps = quality < 0.38 ? 64 : quality < 0.6 ? 88 : 148,
     low = quality < 0.6;
   const path = strokeScratch;
   let dist = points.length - 1;
@@ -1880,7 +1928,7 @@ function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   // Strands split and reunite along the length. Quiet zones become flying white.
-  let count = low ? 40 : 87;
+  let count = quality < 0.38 ? 24 : low ? 40 : 87;
   for (let i = 0; i < count; i++) {
     let base = ((i + 0.5) / count) * 2 - 1,
       z = rng0(),
@@ -1896,7 +1944,7 @@ function stroke(points, ink, t, k, seed, prefix, tail, energy = 1) {
     let gain = (highlight ? 0.6 : 0.35) * (0.22 + 0.76 * z) * k * mass * energy * (bloomInk ? 0.76 : 1);
     g.strokeStyle = tint(col);
     g.lineWidth = (thick ? 6 + 7 * z : hair ? 1.36 + z : 0.55 + 1.48 * z) * (low ? 1.45 : 1);
-    g.globalAlpha = clamp(gain * (thick ? 0.125 : hair ? 0.96 : 0.7) * (low ? 1.65 : 1));
+    g.globalAlpha = clamp(gain * (thick ? 0.125 : hair ? 0.96 : 0.7) * (quality < 0.38 ? 2.12 : low ? 1.65 : 1));
     g.beginPath();
     let startAt = start + floor(seed0 * steps * 0.047),
       end = stop - floor(steps * 0.079 * z);
@@ -2785,11 +2833,12 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const peony = hero && (type === 0 || type === 3 || type === 7);
   const fan = hero && (palm || type === 6);
   const gilded = hero && willow;
-  const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality);
+  const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality) * (quality < 0.38 ? 0.85 : 1);
   const count = small ? 22 : rank === 2 ? 33 : rank === 1 ? 61 :
     floor((69 + r * 0.39) * (willow ? 1.08 : 1));
   const n = ceil(count * fidelity * (peony ? 1.19 : 1));
-  const sections = small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
+  const sections = quality < 0.38 ? (small || rank === 2 ? 2 : rank === 1 ? 3 : 5)
+    : small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
   const powder = powders[type], gold = coals[type], tip = tips[type];
   const u = age / life, pop = S(0.19, 0, u) * alpha;
   const g = view;
@@ -2809,7 +2858,7 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const breathe = gate(u, 0.17, 0.45, 0.62, 0.94);
   const reach = willow ? 4.1 : palm ? 4.8 : 5.9;
   const linger = willow ? 0.55 : palm ? 0.31 : hero ? 0.265 : 0.187;
-  const width = (small ? 0.94 : 0.84 + 0.28 * z) / fidelity;
+  const width = (small ? 0.94 : 0.84 + 0.28 * z) / sqrt(quality);
   const gain = alpha * (small ? 1.12 : gilded ? 1.56 : hero ? 1.78 : 1.35) *
     (hero ? 0.58 + 0.42 * S(0, 0.16, u) : 1);
   for (let i = 0; i < n; i++) {
@@ -3146,7 +3195,8 @@ function penTip(path, u, cx, base, z, alpha) {
   g.save();
   g.globalCompositeOperation = 'screen';
   g.lineCap = 'round';
-  for (let i = 0; i < 24; i++) {
+  const skip = quality < 0.38 ? 2 : 1;
+  for (let i = 0; i < 24; i += skip) {
     const across = (i - 11.5) / 11.7;
     const reach = floor(26 + 51 * b[i]);
     g.beginPath();
@@ -3480,7 +3530,7 @@ function blessings(w, dt) {
 let smokePlate;
 function driftClouds(w, dt) {
   if (dt <= TL.FIRE.night) return;
-  const h = min(278, ceil(screenCanvas.height * 0.34));
+  const h = min(278, ceil(screenCanvas.height * (quality < 0.54 ? 0.24 : 0.34)));
   const width = ceil(w * h / 1000);
   if (!smokePlate || smokePlate.width !== width || smokePlate.height !== h)
     smokePlate = sheet(width, h);
@@ -5136,6 +5186,7 @@ const nectar = [255, 158, 59],
   fog = [173, 222, 227],
   scarlet = [232, 59, 26];
 function currents(t, w, k, eddy) {
+  if (k <= 0) return;
   const [a, b, c, d, e, f, h, j, l] = data;
   for (let i = 0; i < 5250 * quality; i++) {
     let u = (a[i] + t * 0.065) % 1,
@@ -6016,9 +6067,9 @@ function prepareLetters() {
   for (let n = TL.COUNTDOWN_SEC; n > 0; --n) shape(String(n));
 }
 function initialQuality() {
-  if (tier === 'eco') return 0.46;
+  if (tier === 'eco') return 0.36;
   quality = 1;
-  return tier === 'auto' && splats.backend === 'Canvas' ? 0.58 : 1;
+  return tier === 'auto' && splats.backend === 'Canvas' ? 0.52 : 1;
 }
 function tick(now) {
   requestAnimationFrame(tick);
@@ -6064,7 +6115,7 @@ function tick(now) {
   }
   if (document.hidden || document.querySelector('dialog[open]')) return;
   if (mode === 'end') {
-    if (tier === 'auto' && quality < 0.64) {
+    if (tier === 'auto' && quality >= 0.54 && quality < 0.64) {
       quality = 0.67;
       fit();
       dirty = true;
@@ -6092,7 +6143,7 @@ function tick(now) {
     const weight = drawMs > 4 * budget ? 4 : drawMs > 2 * budget ? 2 : 1;
     slow = drawMs > budget ? slow + weight : max(0, slow - 0.8);
   }
-  const floorQuality = poster ? 0.54 : 0.43;
+  const floorQuality = poster ? 0.49 : 0.34;
   // Keep the same buffers and particle density throughout each leap.
   const tracking = playing && (
     (t > 0.45 && t < TL.SURFACE.fall + 0.52) ||

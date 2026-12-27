@@ -53,7 +53,7 @@ let quality = 1,
   aspect = 1,
   scale = 1;
 function fit() {
-  const budget = quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
+  const budget = quality < 0.38 ? 237000 : quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
   const ratio = min(
     devicePixelRatio || 1,
     2,
@@ -64,7 +64,8 @@ function fit() {
   const height = max(8, Math.round(innerHeight * ratio));
   if (screenCanvas.width !== width) screenCanvas.width = width;
   if (screenCanvas.height !== height) screenCanvas.height = height;
-  aspect = screenCanvas.width / screenCanvas.height;
+  // A pixel of rounding should never invalidate a mountain or swim cache.
+  aspect = max(1, innerWidth) / max(1, innerHeight);
   scale = min(1, aspect);
 }
 const mixColor = (a, b, f) => a.map((x, i) => x + (b[i] - x) * clamp(f));
@@ -81,8 +82,30 @@ function sheet(w, h) {
   c.height = h;
   return c;
 }
+// A few dozen pigments recur in hundreds of soft lights. Reuse one feathered
+// stamp per pigment on slower displays. Limit the cache for interpolated colours.
+const softLights = new Map();
+const lightAtlas = sheet(960, 768);
 function glow(g, x, y, r, c, opacity, ratio = 1) {
   if (r <= 0 || opacity <= 0) return;
+  if (quality < 0.6 && g === view && opacity <= 1) {
+    const key = (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]);
+    let cell = softLights.get(key);
+    if (cell === undefined && softLights.size < 80) {
+      cell = softLights.size;
+      softLights.set(key, cell);
+      glow(lightAtlas.getContext('2d'), cell % 10 * 96 + 48,
+        floor(cell / 10) * 96 + 48, 48, c, 1);
+    }
+    if (cell !== undefined) {
+      const a = g.globalAlpha;
+      g.globalAlpha = a * opacity;
+      g.drawImage(lightAtlas, cell % 10 * 96, floor(cell / 10) * 96, 96, 96,
+        x - r, y - r * ratio, r * 2, 2 * r * ratio);
+      g.globalAlpha = a;
+      return;
+    }
+  }
   g.save();
   g.translate(x, y);
   g.scale(1, ratio);

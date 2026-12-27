@@ -28,11 +28,12 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const peony = hero && (type === 0 || type === 3 || type === 7);
   const fan = hero && (palm || type === 6);
   const gilded = hero && willow;
-  const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality);
+  const z = min(1.12, sqrt(r / 192)), fidelity = sqrt(quality) * (quality < 0.38 ? 0.85 : 1);
   const count = small ? 22 : rank === 2 ? 33 : rank === 1 ? 61 :
     floor((69 + r * 0.39) * (willow ? 1.08 : 1));
   const n = ceil(count * fidelity * (peony ? 1.19 : 1));
-  const sections = small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
+  const sections = quality < 0.38 ? (small || rank === 2 ? 2 : rank === 1 ? 3 : 5)
+    : small ? 3 : rank === 2 ? 3 : rank === 1 ? 5 : quality < 0.62 ? 7 : 11;
   const powder = powders[type], gold = coals[type], tip = tips[type];
   const u = age / life, pop = S(0.19, 0, u) * alpha;
   const g = view;
@@ -52,7 +53,7 @@ function breakShell(x, y, r, age, type, key, alpha, life, small = false, rank = 
   const breathe = gate(u, 0.17, 0.45, 0.62, 0.94);
   const reach = willow ? 4.1 : palm ? 4.8 : 5.9;
   const linger = willow ? 0.55 : palm ? 0.31 : hero ? 0.265 : 0.187;
-  const width = (small ? 0.94 : 0.84 + 0.28 * z) / fidelity;
+  const width = (small ? 0.94 : 0.84 + 0.28 * z) / sqrt(quality);
   const gain = alpha * (small ? 1.12 : gilded ? 1.56 : hero ? 1.78 : 1.35) *
     (hero ? 0.58 + 0.42 * S(0, 0.16, u) : 1);
   for (let i = 0; i < n; i++) {

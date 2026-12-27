@@ -554,9 +554,9 @@ function prepareLetters() {
   for (let n = TL.COUNTDOWN_SEC; n > 0; --n) shape(String(n));
 }
 function initialQuality() {
-  if (tier === 'eco') return 0.46;
+  if (tier === 'eco') return 0.36;
   quality = 1;
-  return tier === 'auto' && splats.backend === 'Canvas' ? 0.58 : 1;
+  return tier === 'auto' && splats.backend === 'Canvas' ? 0.52 : 1;
 }
 function tick(now) {
   requestAnimationFrame(tick);
@@ -602,7 +602,7 @@ function tick(now) {
   }
   if (document.hidden || document.querySelector('dialog[open]')) return;
   if (mode === 'end') {
-    if (tier === 'auto' && quality < 0.64) {
+    if (tier === 'auto' && quality >= 0.54 && quality < 0.64) {
       quality = 0.67;
       fit();
       dirty = true;
@@ -630,7 +630,7 @@ function tick(now) {
     const weight = drawMs > 4 * budget ? 4 : drawMs > 2 * budget ? 2 : 1;
     slow = drawMs > budget ? slow + weight : max(0, slow - 0.8);
   }
-  const floorQuality = poster ? 0.54 : 0.43;
+  const floorQuality = poster ? 0.49 : 0.34;
   // Keep the same buffers and particle density throughout each leap.
   const tracking = playing && (
     (t > 0.45 && t < TL.SURFACE.fall + 0.52) ||
