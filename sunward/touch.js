@@ -2,7 +2,7 @@
 (() => {
   const pool = [];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = 0, hold;
+  let pending = 0, hold, lastTap;
 
   // Feather each trace all the way to transparent. The same three stamps
   // supply the diffuse light, the narrow folds and the drifting flecks.
@@ -133,24 +133,48 @@
     if (hold) clearTimeout(hold.timer);
     hold = null;
   }
-  main.addEventListener('pointerdown', (e) => {
+  function cancelGesture() {
     cancelHold();
+    lastTap = null;
+  }
+  main.addEventListener('pointerdown', (e) => {
+    if (hold || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
+      cancelGesture();
     if (e.button !== 0 || e.target.closest('dialog, input, select, textarea')) return;
     const {clientX: x, clientY: y} = e;
     drop(x, y, !!e.target.closest('button'));
     if (mode !== 'end' || e.target !== screenCanvas || !e.isPrimary) return;
-    hold = {x, y, id: e.pointerId, timer: setTimeout(() => {
-      hold = null;
+    hold = {x, y, id: e.pointerId, start: e.timeStamp, timer: setTimeout(() => {
+      cancelGesture();
       openEgg();
     }, 780)};
   }, {capture:true, passive:true});
   window.addEventListener('pointermove', e => {
     if (hold && hold.id === e.pointerId &&
-        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelHold();
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelGesture();
   }, {passive:true});
-  for (const event of ['pointerup', 'pointercancel', 'blur', 'resize'])
-    window.addEventListener(event, cancelHold);
-  document.addEventListener('visibilitychange', cancelHold);
+  // Touchscreens do not consistently dispatch a native dblclick. Count only
+  // completed short taps on the film, leaving the first ripple immediate.
+  window.addEventListener('pointerup', e => {
+    if (!hold || hold.id !== e.pointerId) return;
+    const {x, y, start} = hold;
+    cancelHold();
+    if (mode !== 'end' || !isFullscreen() || e.target !== screenCanvas ||
+        e.pointerType === 'mouse' || e.timeStamp - start > 320 ||
+        Math.hypot(e.clientX - x, e.clientY - y) > 14) {
+      lastTap = null;
+      return;
+    }
+    if (lastTap && e.timeStamp - lastTap.time <= 400 &&
+        Math.hypot(x - lastTap.x, y - lastTap.y) <= 44) {
+      lastTap = null;
+      leaveEndFullscreen();
+    } else lastTap = {x, y, time: e.timeStamp};
+  });
+  for (const event of ['pointercancel', 'blur', 'resize'])
+    window.addEventListener(event, cancelGesture);
+  for (const event of ['visibilitychange', 'fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(event, cancelGesture);
   screenCanvas.addEventListener('contextmenu', e => {
     if (mode === 'end') e.preventDefault();
   });

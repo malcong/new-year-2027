@@ -317,7 +317,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd185;outline-offse
 button svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
 button.pill{min-width:10em;min-height:max(44px,3.05em);letter-spacing:.1em;padding:0 1.5em;border-color:#ffe8b988;background:#061021ac}
 @media(hover:hover){button:hover{background:#213759c4;box-shadow:0 0 12px #c8e4ff33}}
-#tools{position:absolute;top:max(15px,3.6vh,env(safe-area-inset-top));right:max(20px,2.8vw,env(safe-area-inset-right));display:flex;gap:12px}
+#tools{--inset:max(20px,2.8vw,env(safe-area-inset-right));position:absolute;top:max(15px,3.6vh,env(safe-area-inset-top));right:var(--inset);display:flex;gap:12px}
+#cover:not([hidden]) ~ #tools #full{position:fixed;right:var(--inset);bottom:max(10px,2.8vh,env(safe-area-inset-bottom));min-width:44px;min-height:44px}
+#endSeal{pointer-events:none}
 .round{font-size:clamp(16px,1.27vw,24px);width:2.75em;height:2.75em;padding:0}
 [hidden]{display:none!important}
 @media(max-aspect-ratio:1/1){h1{font-size:8.6vw;margin-top:.7em;letter-spacing:.084em}#heading{top:23%}#actions{bottom:15%}.years{font-size:5vw}button.pill{min-width:0;padding:0 1em}}
@@ -441,6 +443,7 @@ button:disabled{opacity:.34;cursor:default}
 @media(max-height:585px) and (max-aspect-ratio:1/1){#actions{bottom:94px}#extras{bottom:43px}#heading{top:19%}}
 @media(max-height:430px){#chapter{font-size:12px;gap:.55em}#heading{top:9.6%}.years{font-size:14px}#inscription{margin-top:.28em}}
 @media(prefers-reduced-motion:reduce){body:not(.loaded)::before,button.gold::before{animation:none}}
+@media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
 </style>
 <body>
 <main>
@@ -5818,7 +5821,7 @@ function controls() {
   screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
   if (mode === 'end') {
     screenCanvas.setAttribute('role', 'button');
-    screenCanvas.setAttribute('aria-label', '长按画面或按回车打开彩蛋');
+    endLabel();
   } else {
     screenCanvas.removeAttribute('role');
     screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
@@ -5969,21 +5972,37 @@ $('sound').onclick = () => {
   if (!music.muted && playing && music.paused) audioStart();
   reveal();
 };
-$('full').onclick = async () => {
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function endLabel() {
+  const tip = isFullscreen() ? '双击退出全屏，' : '';
+  screenCanvas.setAttribute('aria-label', tip + '长按画面或按回车打开彩蛋');
+}
+let fullscreenBusy = false;
+async function setFullscreen(enter) {
+  if (fullscreenBusy || enter === isFullscreen()) return;
+  fullscreenBusy = true;
   try {
-    if (document.fullscreenElement || document.webkitFullscreenElement)
-      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
+    if (enter) {
       const el = document.documentElement;
       await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    } else {
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     }
-  } catch (e) {
+  } catch {
     notice('此浏览器暂不支持全屏');
+  } finally {
+    fullscreenBusy = false;
+    reveal();
   }
-  reveal();
-};
+}
+$('full').onclick = () => setFullscreen(!isFullscreen());
+function leaveEndFullscreen() {
+  if (mode === 'end' && !document.querySelector('dialog[open]')) setFullscreen(false);
+}
+screenCanvas.addEventListener('dblclick', leaveEndFullscreen);
 function fullIcon() {
-  let full = document.fullscreenElement || document.webkitFullscreenElement;
+  const full = isFullscreen();
+  if (mode === 'end') endLabel();
   $('corners').setAttribute(
     'd',
     full ? 'M9 4V9H4M15 4V9H20M20 15H15V20M9 20V15H4' : 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
@@ -6027,7 +6046,7 @@ window.addEventListener('keydown', (e) => {
     reveal();
     return;
   }
-  if (e.key === 'Escape' && !document.fullscreenElement) {
+  if (e.key === 'Escape' && !isFullscreen()) {
     home();
     return;
   }
@@ -6219,7 +6238,7 @@ $('eggClose').onclick = () => dismiss($('egg'));
 (() => {
   const pool = [];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = 0, hold;
+  let pending = 0, hold, lastTap;
 
   // Feather each trace all the way to transparent. The same three stamps
   // supply the diffuse light, the narrow folds and the drifting flecks.
@@ -6350,24 +6369,48 @@ $('eggClose').onclick = () => dismiss($('egg'));
     if (hold) clearTimeout(hold.timer);
     hold = null;
   }
-  main.addEventListener('pointerdown', (e) => {
+  function cancelGesture() {
     cancelHold();
+    lastTap = null;
+  }
+  main.addEventListener('pointerdown', (e) => {
+    if (hold || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
+      cancelGesture();
     if (e.button !== 0 || e.target.closest('dialog, input, select, textarea')) return;
     const {clientX: x, clientY: y} = e;
     drop(x, y, !!e.target.closest('button'));
     if (mode !== 'end' || e.target !== screenCanvas || !e.isPrimary) return;
-    hold = {x, y, id: e.pointerId, timer: setTimeout(() => {
-      hold = null;
+    hold = {x, y, id: e.pointerId, start: e.timeStamp, timer: setTimeout(() => {
+      cancelGesture();
       openEgg();
     }, 780)};
   }, {capture:true, passive:true});
   window.addEventListener('pointermove', e => {
     if (hold && hold.id === e.pointerId &&
-        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelHold();
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelGesture();
   }, {passive:true});
-  for (const event of ['pointerup', 'pointercancel', 'blur', 'resize'])
-    window.addEventListener(event, cancelHold);
-  document.addEventListener('visibilitychange', cancelHold);
+  // Touchscreens do not consistently dispatch a native dblclick. Count only
+  // completed short taps on the film, leaving the first ripple immediate.
+  window.addEventListener('pointerup', e => {
+    if (!hold || hold.id !== e.pointerId) return;
+    const {x, y, start} = hold;
+    cancelHold();
+    if (mode !== 'end' || !isFullscreen() || e.target !== screenCanvas ||
+        e.pointerType === 'mouse' || e.timeStamp - start > 320 ||
+        Math.hypot(e.clientX - x, e.clientY - y) > 14) {
+      lastTap = null;
+      return;
+    }
+    if (lastTap && e.timeStamp - lastTap.time <= 400 &&
+        Math.hypot(x - lastTap.x, y - lastTap.y) <= 44) {
+      lastTap = null;
+      leaveEndFullscreen();
+    } else lastTap = {x, y, time: e.timeStamp};
+  });
+  for (const event of ['pointercancel', 'blur', 'resize'])
+    window.addEventListener(event, cancelGesture);
+  for (const event of ['visibilitychange', 'fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(event, cancelGesture);
   screenCanvas.addEventListener('contextmenu', e => {
     if (mode === 'end') e.preventDefault();
   });

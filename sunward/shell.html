@@ -32,7 +32,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd185;outline-offse
 button svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
 button.pill{min-width:10em;min-height:max(44px,3.05em);letter-spacing:.1em;padding:0 1.5em;border-color:#ffe8b988;background:#061021ac}
 @media(hover:hover){button:hover{background:#213759c4;box-shadow:0 0 12px #c8e4ff33}}
-#tools{position:absolute;top:max(15px,3.6vh,env(safe-area-inset-top));right:max(20px,2.8vw,env(safe-area-inset-right));display:flex;gap:12px}
+#tools{--inset:max(20px,2.8vw,env(safe-area-inset-right));position:absolute;top:max(15px,3.6vh,env(safe-area-inset-top));right:var(--inset);display:flex;gap:12px}
+#cover:not([hidden]) ~ #tools #full{position:fixed;right:var(--inset);bottom:max(10px,2.8vh,env(safe-area-inset-bottom));min-width:44px;min-height:44px}
+#endSeal{pointer-events:none}
 .round{font-size:clamp(16px,1.27vw,24px);width:2.75em;height:2.75em;padding:0}
 [hidden]{display:none!important}
 @media(max-aspect-ratio:1/1){h1{font-size:8.6vw;margin-top:.7em;letter-spacing:.084em}#heading{top:23%}#actions{bottom:15%}.years{font-size:5vw}button.pill{min-width:0;padding:0 1em}}
@@ -156,6 +158,7 @@ button:disabled{opacity:.34;cursor:default}
 @media(max-height:585px) and (max-aspect-ratio:1/1){#actions{bottom:94px}#extras{bottom:43px}#heading{top:19%}}
 @media(max-height:430px){#chapter{font-size:12px;gap:.55em}#heading{top:9.6%}.years{font-size:14px}#inscription{margin-top:.28em}}
 @media(prefers-reduced-motion:reduce){body:not(.loaded)::before,button.gold::before{animation:none}}
+@media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
 </style>
 <body>
 <main>

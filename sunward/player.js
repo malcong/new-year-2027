@@ -305,7 +305,7 @@ function controls() {
   screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
   if (mode === 'end') {
     screenCanvas.setAttribute('role', 'button');
-    screenCanvas.setAttribute('aria-label', '长按画面或按回车打开彩蛋');
+    endLabel();
   } else {
     screenCanvas.removeAttribute('role');
     screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
@@ -456,21 +456,37 @@ $('sound').onclick = () => {
   if (!music.muted && playing && music.paused) audioStart();
   reveal();
 };
-$('full').onclick = async () => {
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function endLabel() {
+  const tip = isFullscreen() ? '双击退出全屏，' : '';
+  screenCanvas.setAttribute('aria-label', tip + '长按画面或按回车打开彩蛋');
+}
+let fullscreenBusy = false;
+async function setFullscreen(enter) {
+  if (fullscreenBusy || enter === isFullscreen()) return;
+  fullscreenBusy = true;
   try {
-    if (document.fullscreenElement || document.webkitFullscreenElement)
-      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
+    if (enter) {
       const el = document.documentElement;
       await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    } else {
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     }
-  } catch (e) {
+  } catch {
     notice('此浏览器暂不支持全屏');
+  } finally {
+    fullscreenBusy = false;
+    reveal();
   }
-  reveal();
-};
+}
+$('full').onclick = () => setFullscreen(!isFullscreen());
+function leaveEndFullscreen() {
+  if (mode === 'end' && !document.querySelector('dialog[open]')) setFullscreen(false);
+}
+screenCanvas.addEventListener('dblclick', leaveEndFullscreen);
 function fullIcon() {
-  let full = document.fullscreenElement || document.webkitFullscreenElement;
+  const full = isFullscreen();
+  if (mode === 'end') endLabel();
   $('corners').setAttribute(
     'd',
     full ? 'M9 4V9H4M15 4V9H20M20 15H15V20M9 20V15H4' : 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
@@ -514,7 +530,7 @@ window.addEventListener('keydown', (e) => {
     reveal();
     return;
   }
-  if (e.key === 'Escape' && !document.fullscreenElement) {
+  if (e.key === 'Escape' && !isFullscreen()) {
     home();
     return;
   }
