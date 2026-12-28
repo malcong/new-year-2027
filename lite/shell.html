@@ -157,9 +157,15 @@ button:disabled{opacity:.34;cursor:default}
 @media(prefers-reduced-motion:reduce){body:not(.loaded)::before,button.gold::before{animation:none}}
 @media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
 #cover{background:transparent}
-#heading{top:44%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(86vw,82vh,740px);padding:4.4vh 0;border:1px solid #f3d07859;border-radius:22px;background:linear-gradient(135deg,#30291c54,#07080cb0 48%,#18161066);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);box-shadow:0 20px 80px #0005,inset 0 1px #fff1}
+#heading{top:42%;left:50%;right:auto;transform:translate(-50%,-50%);width:96vw}
+#heading h1{display:flex;align-items:center;justify-content:center;gap:1em;text-shadow:0 2px 12px #000}
+#heading h1:before,#heading h1:after{content:"";height:1px;width:2.5em;background:linear-gradient(90deg,transparent,#f3d078)}
+#heading h1:after{transform:rotate(180deg)}
+#eveDate{font: min(3.3vw,2.2vh,21px) DateFace,serif;color:#f3d078;letter-spacing:.25em;margin-bottom:2vh}
+#eveDate span{display:inline-block;margin:0 .8em;color:#fff3c6;animation:glint 4s ease-in-out infinite}
+#heading p{text-shadow:0 1px 6px #000,0 0 16px #000}
 #heading h1{margin:0;font:clamp(16px,min(4.6vw,3.4vh),32px) Poem,serif;letter-spacing:.32em;color:#f3d078;-webkit-text-fill-color:currentColor}
-#goldYear{font: min(31vw,25vh,224px)/1.08 DateFace,serif;letter-spacing:-.045em;padding-right:.045em;background:linear-gradient(112deg,#aa7836,#f3d078 24%,#fff5cf 36%,#c59243 46%,#f3d078 55%,#fffdf2 60%,#f3d078 65%,#a6742d);background-size:240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:polish 6s ease-in-out infinite alternate}
+#goldYear{font: min(34vw,27vh,250px)/1.08 DateFace,serif;filter:drop-shadow(0 3px 16px #c28a332e);letter-spacing:-.025em;padding-right:.045em;background:linear-gradient(112deg,#aa7836,#f3d078 24%,#fff5cf 36%,#c59243 46%,#f3d078 55%,#fffdf2 60%,#f3d078 65%,#a6742d);background-size:240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:polish 6s ease-in-out infinite alternate}
 @keyframes polish{to{background-position:100% 0}}
 #heading p{font: min(3.8vw,2.65vh,24px) Poem,serif;letter-spacing:.14em;color:#fff4d9;margin:1.4vh 0 0}
 #heading:has(#inscription:not([hidden])) p{display:none}
@@ -167,7 +173,7 @@ button:disabled{opacity:.34;cursor:default}
 #actions #start{background:linear-gradient(110deg,#d2a354,#fff0be,#f3d078);color:#251909;text-shadow:none}
 #chapter b{background:#33291c;border-color:#f3d078;color:#f3d078}
 @media(max-height:510px){#heading{top:39%;padding:2vh 0}#goldYear{font-size:20vh}#heading p{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#goldYear{animation:none}}
+@media(prefers-reduced-motion:reduce){#goldYear,#eveDate span{animation:none}}
 #bar{padding-left:calc(var(--full-left) + clamp(44px,3.5vw,66px) + 10px);padding-bottom:max(12px,3.2vh,env(safe-area-inset-bottom))}
 @media(max-width:360px){#stamp{display:none}}
 </style>
@@ -177,6 +183,7 @@ button:disabled{opacity:.34;cursor:default}
 <div id="cover">
 <div id="chapter"><b>元<br>旦</b>浮光拾年</div>
 <div id="heading">
+<div id="eveDate">2026.12.31<span>✦</span>2027.01.01</div>
 <h1>愿你一路有光</h1><div id="goldYear">2027</div><p>愿你归有灯火，行有星光。</p><div id="inscription" hidden></div>
 </div>
 <div id="actions">

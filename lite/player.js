@@ -1,3 +1,7 @@
+// Keep the score and renderer on their original clock, including the midnight hit.
+const trimIn = 5;
+const runtime = TL.DURATION - trimIn;
+const midnight = TL.ZERO - trimIn;
 // Capture the unmodified shell once. Never export a user's draft, transient
 // controls or object URLs. Only normalized fields go into the JSON island.
 const pristineShell = '<!doctype html>\n' + document.documentElement.outerHTML;
@@ -228,7 +232,7 @@ const main = document.querySelector('main'),
   music = $('score'),
   range = $('progress');
 const zero = new Date(2027, 0, 1, 0, 0, 0).getTime();
-const clockTime = () => TL.ZERO + (Date.now() - zero) * 0.001;
+const clockTime = () => midnight + (Date.now() - zero) * 0.001;
 let mode = 'poster',
   synced = false,
   t = 0,
@@ -283,8 +287,8 @@ function reveal() {
 function timeText(v) {
   return floor(v / 60) + ':' + String(floor(v % 60)).padStart(2, '0');
 }
-range.max = TL.DURATION;
-const launchDate = new Date(zero - TL.ZERO * 1000);
+range.max = runtime;
+const launchDate = new Date(zero - midnight * 1000);
 $('syncInfo').textContent =
   '按设备当地时间 ' + launchDate.toTimeString().slice(0, 8) + ' 起播，请停好车并保持页面在前台。';
 let endStart = 0,
@@ -293,8 +297,8 @@ let endStart = 0,
   crossed = false;
 function clockBar() {
   range.value = t;
-  range.style.setProperty('--p', (t / TL.DURATION) * 100 + '%');
-  $('stamp').textContent = timeText(t) + ' / ' + timeText(TL.DURATION);
+  range.style.setProperty('--p', (t / runtime) * 100 + '%');
+  $('stamp').textContent = timeText(t) + ' / ' + timeText(runtime);
 }
 function controls() {
   $('quality').hidden = mode !== 'poster';
@@ -320,7 +324,7 @@ function volume() {
   );
 }
 function audioStart() {
-  music.currentTime = max(0, t + TL.MUSIC_OFFSET);
+  music.currentTime = max(0, t + trimIn);
   const promise = music.play();
   if (promise)
     promise.catch((e) => {
@@ -358,7 +362,7 @@ function play(start = 0, sync = false) {
   }
   mode = 'movie';
   synced = sync;
-  t = min(TL.DURATION, max(0, start));
+  t = min(runtime, max(0, start));
   playing = true;
   epoch = performance.now() - t * 1000;
   $('notice').hidden = true;
@@ -378,7 +382,7 @@ function pause() {
 function togglePlay() {
   if (mode === 'movie' && !synced) {
     if (playing) pause();
-    else play(t >= TL.DURATION ? 0 : t);
+    else play(t >= runtime ? 0 : t);
   }
 }
 function end() {
@@ -387,7 +391,7 @@ function end() {
   playing = false;
   synced = false;
   mode = 'end';
-  t = TL.DURATION;
+  t = runtime;
   music.pause();
   release();
   reveal();
@@ -395,7 +399,7 @@ function end() {
 }
 function waitClock() {
   const f = clockTime();
-  if (f >= TL.DURATION) {
+  if (f >= runtime) {
     home();
     notice('2027 年已到，点「开始播放」重温跨年');
     return;
@@ -404,7 +408,7 @@ function waitClock() {
     play(f, true);
     return;
   }
-  const left = Math.ceil(TL.ZERO - f);
+  const left = Math.ceil(midnight - f);
   if (left === waitSecond) return;
   waitSecond = left;
   let two = (n) => String(n).padStart(2, '0');
@@ -499,9 +503,9 @@ range.onpointerdown = () => {
 };
 function seek(f) {
   if (mode !== 'movie' || synced) return;
-  t = max(0, min(TL.DURATION, f));
+  t = max(0, min(runtime, f));
   epoch = performance.now() - t * 1000;
-  music.currentTime = max(0, t + TL.MUSIC_OFFSET);
+  music.currentTime = max(0, t + trimIn);
   dirty = true;
   clockBar();
   reveal();
@@ -510,8 +514,8 @@ range.oninput = () => seek(Number(range.value));
 function finishSeek() {
   if (!seekHeld) return;
   seekHeld = false;
-  if (restore && t < TL.DURATION) play(t);
-  else if (t === TL.DURATION) end();
+  if (restore && t < runtime) play(t);
+  else if (t === runtime) end();
 }
 window.addEventListener('pointerup', finishSeek);
 window.addEventListener('pointercancel', finishSeek);
@@ -573,7 +577,7 @@ function tick(now) {
     // Seek, audio restrictions and stalls retain a monotonic fallback.
     const instant = performance.now();
     const wall = synced ? clockTime() : (instant - epoch) / 1e3;
-    const audioTime = music.currentTime - TL.MUSIC_OFFSET;
+    const audioTime = music.currentTime - trimIn;
     const followAudio =
       !synced &&
       !music.paused &&
@@ -593,7 +597,7 @@ function tick(now) {
         crossed = true;
       prevSync = document.hidden ? null : ms;
     }
-    if (t >= TL.DURATION) end();
+    if (t >= runtime) end();
     else if (t < 0 && synced) {
       mode = 'waiting';
       playing = false;
@@ -603,7 +607,7 @@ function tick(now) {
     } else if (now > checkAt) {
       checkAt = now + 360;
       if (!followAudio && !music.paused && !music.seeking && abs(audioTime - t) > (synced ? 0.11 : 0.3))
-        music.currentTime = max(0, t + TL.MUSIC_OFFSET);
+        music.currentTime = max(0, t + trimIn);
     }
   }
   if (document.hidden || document.querySelector('dialog[open]')) return;
@@ -614,8 +618,8 @@ function tick(now) {
       dirty = true;
     }
     if (!dirty && now - renderAt < (quality < 0.6 ? 90 : 62)) return;
-    const endTime = TL.DURATION + (0.78 * (performance.now() - endStart)) / 1000;
-    frame(endTime, false, 0, true);
+    const endTime = runtime + (0.78 * (performance.now() - endStart)) / 1000;
+    frame(endTime + trimIn, false, 0, true);
     dirty = false;
     renderAt = now;
     return;
@@ -637,17 +641,13 @@ function tick(now) {
     slow = drawMs > budget ? slow + weight : max(0, slow - 0.8);
   }
   const floorQuality = poster ? 0.49 : 0.34;
-  // Keep the same buffers and particle density throughout each leap.
-  const tracking = playing && (
-    (t > 0.45 && t < TL.SURFACE.fall + 0.52) ||
-    (t > TL.LEAD + TL.LEAP[0] - 0.32 && t < TL.COUNT_IN)
-  );
+  const tracking = playing && t + trimIn > 13 && t + trimIn < TL.COUNT_IN;
   if (
     !tracking &&
     tier === 'auto' &&
     slow >= 6 &&
     quality > floorQuality + 0.01 &&
-    (poster || abs(t - TL.ZERO) > 2)
+    (poster || abs(t - midnight) > 2)
   ) {
     quality = max(floorQuality, quality * 0.81);
     fit();
@@ -655,7 +655,7 @@ function tick(now) {
   }
   if (poster) coverTime += max(0, min(delta, 110)) * 0.001;
   const beginDraw = performance.now();
-  frame(poster ? coverTime : t, poster, mode === 'waiting' ? S(-120, 0, clockTime()) : 0);
+  frame(poster ? coverTime : t + trimIn, poster, mode === 'waiting' ? S(-120, 0, clockTime()) : 0);
   if (mode === 'waiting' && wishes.length) drawWishes(performance.now());
   drawMs = performance.now() - beginDraw;
   if (playing && !main.classList.contains('hide')) clockBar();

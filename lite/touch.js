@@ -108,9 +108,9 @@
       pool.length < 6 ? surface() : pool.shift();
     pool.push(wave);
     const soft = motion.matches;
-    const overLake = (mode === 'end' || (mode === 'movie' && t >= TL.SURFACE.clear)) &&
+    const overLake = (mode === 'end' || (mode === 'movie' && t >= midnight)) &&
       y > innerHeight * 0.731;
-    const gold = mode === 'end' || (mode === 'movie' && t >= TL.COUNT_IN);
+    const gold = mode === 'end' || (mode === 'movie' && t + trimIn >= TL.COUNT_IN);
     const size = min(448, max(216, min(innerWidth, innerHeight) * 0.42)) *
       (soft ? 0.56 : small ? 0.6 : 1);
     const {canvas} = wave;
