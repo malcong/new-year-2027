@@ -13,7 +13,17 @@ def check_dial(page):
       const buttons = $('actions').getBoundingClientRect();
       const centre = heading.top + heading.height / 2;
       return Math.abs(centre - face.y * innerHeight / 1000) < 1 &&
-        centre + 1.14 * face.r * innerHeight / 1000 < buttons.top;
+        centre + 1.18 * face.r * innerHeight / 1000 < buttons.top;
+    }""")
+    # Match the twelve half-second sweeps to the calendar, including February.
+    assert page.evaluate("""() => {
+      const jan1 = Date.UTC(2026, 0, 1);
+      return monthEnds.length === 12 && monthEnds.every((end, i) => {
+        const at = trimIn + i / 2;
+        const offset = month => (Date.UTC(2026, month, 1) - jan1) / 86400000;
+        return yearDay(at) === offset(i) + 1 &&
+          yearDay(at + .49) === end && end === offset(i + 1);
+      }) && yearDay(trimIn + 6) === days;
     }""")
     # Each arc must finish before the next beat, even on the shortened last beat.
     assert page.evaluate("""() => {
@@ -27,7 +37,8 @@ def check_dial(page):
 def check_playback(page):
     page.click("#start")
     page.wait_for_function("playing && t > 0")
-    assert page.evaluate("runtime === 36 && midnight === 17 && music.currentTime >= 5")
+    assert page.evaluate("""runtime === 36 && midnight === 17 &&
+      Math.abs(music.duration - runtime) < .1 && Math.abs(music.currentTime - t) < 1""")
     page.keyboard.press("Space")
     page.wait_for_function("!playing && music.paused && !dirty")
     assert page.locator("#pause").get_attribute("aria-label") == "继续播放"
@@ -49,6 +60,7 @@ def check_playback(page):
       el.dispatchEvent(new Event('input'));
     }""")
     assert page.evaluate("!playing && t === 35.8")
+    page.wait_for_function("!music.seeking && Math.abs(music.currentTime - t) < .1")
     page.click("#pause")
     page.wait_for_selector("#replay")
     assert page.locator("#endSeal").is_hidden()

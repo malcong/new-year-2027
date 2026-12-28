@@ -1,4 +1,4 @@
-// Keep the score and renderer on their original clock, including the midnight hit.
+// Only the artwork uses the original clock. The Lite mix begins at time zero.
 const trimIn = 5;
 const runtime = TL.DURATION - trimIn;
 const midnight = TL.ZERO - trimIn;
@@ -325,7 +325,7 @@ function volume() {
   );
 }
 function audioStart() {
-  music.currentTime = max(0, t + trimIn);
+  music.currentTime = max(0, t);
   const promise = music.play();
   if (promise)
     promise.catch((e) => {
@@ -506,7 +506,7 @@ function seek(f) {
   if (mode !== 'movie' || synced) return;
   t = max(0, min(runtime, f));
   epoch = performance.now() - t * 1000;
-  music.currentTime = max(0, t + trimIn);
+  music.currentTime = max(0, t);
   dirty = true;
   clockBar();
   reveal();
@@ -578,7 +578,7 @@ function tick(now) {
     // Seek, audio restrictions and stalls retain a monotonic fallback.
     const instant = performance.now();
     const wall = synced ? clockTime() : (instant - epoch) / 1e3;
-    const audioTime = music.currentTime - trimIn;
+    const audioTime = music.currentTime;
     const followAudio =
       !synced &&
       !music.paused &&
@@ -608,7 +608,7 @@ function tick(now) {
     } else if (now > checkAt) {
       checkAt = now + 360;
       if (!followAudio && !music.paused && !music.seeking && abs(audioTime - t) > (synced ? 0.11 : 0.3))
-        music.currentTime = max(0, t + trimIn);
+        music.currentTime = max(0, t);
     }
   }
   if (document.hidden || document.querySelector('dialog[open]')) return;
@@ -672,7 +672,8 @@ $('quality').onchange = (e) => {
 };
 // Paint the cover star before preparing the procedural textures.
 const painted = () => new Promise(resolve => requestAnimationFrame(resolve));
-ready
+// Canvas needs the two extra opening glyphs ready before the first frame.
+Promise.all([ready, document.fonts?.load('48px Poem', '颗是')])
   .catch(() => {})
   .then(painted)
   .then(painted)

@@ -7,6 +7,7 @@
 <style>
 @font-face{font-family:Brush;src:url(data:font/woff;base64,@brush.woff)}
 @font-face{font-family:Poem;src:url(data:font/woff;base64,@serif.woff)}
+@font-face{font-family:Poem;src:url(data:font/woff;base64,@stars.woff);unicode-range:U+662F,U+9897}
 @font-face{font-family:DateFace;src:url(data:font/woff;base64,@bodoni.woff)}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#070e20;color:#fff8e8;font:16px system-ui,'PingFang SC','Microsoft Yahei',sans-serif;overflow:hidden}
@@ -162,9 +163,9 @@ button:disabled{opacity:.34;cursor:default}
  margin:0;font:clamp(13px,calc(var(--radius)*.113),46px) Poem,serif;letter-spacing:.26em;color:#ffe4a5;-webkit-text-fill-color:currentColor}
 #heading h1:before,#heading h1:after{content:"";height:1px;width:1.85em;background:linear-gradient(90deg,transparent,#f3d078)}
 #heading h1:after{transform:rotate(180deg)}
-#eveDate{font:calc(var(--radius)*.073) DateFace,serif;color:#f3d078;letter-spacing:.18em;margin-bottom:calc(var(--radius)*.066)}
+#eveDate{font:calc(var(--radius)*.069) DateFace,serif;color:#f3d078;letter-spacing:.18em;margin-bottom:calc(var(--radius)*.047)}
 #eveDate span{display:inline-block;margin:0 .68em;color:#fff3c6;animation:glint 4s ease-in-out infinite}
-#goldYear{font:calc(var(--radius)*.738)/1.06 DateFace,serif;filter:drop-shadow(0 3px 16px #e093263d);letter-spacing:-.021em;padding-right:.025em;
+#goldYear{font:calc(var(--radius)*.684)/1.06 DateFace,serif;filter:drop-shadow(0 3px 16px #e093263d);letter-spacing:-.021em;padding-right:.025em;
  background:linear-gradient(110deg,transparent 38%,#fffcecd4 48%,transparent 55%) 100% 50% / 260% 100%,
  linear-gradient(175deg,#ae722b 8%,#ffdc83 26%,#fff4cd 42%,#d59841 59%,#ffe5a0 73%,#a96d27 96%);
  background-clip:text;-webkit-background-clip:text;color:transparent;animation:polish 5.8s ease-in-out infinite}

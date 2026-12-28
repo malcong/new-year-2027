@@ -11,13 +11,13 @@ function coverLayout(w) {
   const actionTop = w <= 1000 ? 1000 - (max(.14 * innerHeight, innerHeight <= 585 ? 94 : 0) + 46)*1000/innerHeight : 1000;
   return {
     y,
-    r: min(w * .414, 329 - 52 * compact, max(164, (actionTop - y - 18) * .87)),
+    r: min(w * .398, 315 - 52 * compact, max(164, (actionTop - y - 18) * .81)),
   };
 }
 
 function dialRadius(w, t, cover = false) {
   if (cover) return coverLayout(w).r;
-  const r = min(w * .42, 344);
+  const r = mix(min(w * .398, 318), min(w * .42, 344), S(16.4,17,t));
   return mix(coverLayout(w).r, r, S(trimIn, trimIn + 1.25, t));
 }
 
@@ -54,8 +54,8 @@ function clockFace() {
     rim.addColorStop(at, color);
   g.fillStyle = rim;
   g.fillRect(-460,-460,920,920);
-  goldArc(g, 340, 1.6, gold);
-  goldArc(g, 345, .85, '#efc579a1');
+  goldArc(g, 348, 2.4, gold);
+  goldArc(g, 332, 1.2, '#efc579a1');
   goldArc(g, 315, .85, '#f7c47080');
   goldArc(g, 306, 1.1, '#eab15559');
   for (let i = 0; i < days; i++) {
@@ -68,25 +68,16 @@ function clockFace() {
     g.strokeStyle = i % 5 ? '#edc28094' : gold;
     g.stroke();
   }
-  for (let i=0; i<12; i++) {
+  for (const end of monthEnds) {
+    const a=dayAngle(end);
+    goldArc(g,356,1.15,'#d7a35fa8',a-.19,a+.19);
     g.save();
-    g.rotate(i*PI/6);
-    const cardinal = i%3 === 0;
-    const half = cardinal ? 11 : 6;
-    const tip = cardinal ? 25 : 14;
-    // A chased outer rail broken at each month, with a bevelled gold lozenge.
-    goldArc(g, 362, 1, '#dbad657a', zenith+.046, zenith+PI/6-.046);
-    g.translate(0,-362);
-    glow(g,0,0,half*4,champagne,.23);
+    g.rotate(a);
+    g.translate(354,0);
     g.beginPath();
-    g.moveTo(0,-tip); g.lineTo(half,0); g.lineTo(0,tip); g.lineTo(-half,0);
+    g.moveTo(-9,0); g.lineTo(0,6); g.lineTo(9,0); g.lineTo(0,-6);
     g.closePath();
-    g.strokeStyle = '#ffdc97';
-    g.lineWidth = 1.35;
-    g.stroke();
-    g.beginPath();
-    g.moveTo(0,-tip); g.lineTo(half,0); g.lineTo(-half,0); g.lineTo(0,tip);
-    g.fillStyle = '#ffc46197';
+    g.fillStyle='#e5ac4f';
     g.fill();
     g.restore();
   }
@@ -94,66 +85,143 @@ function clockFace() {
   return tile;
 }
 
-// An inclined orbit passes behind the face. The gold crescent is drawn with
-// intersecting curves so the night sky shows through its unlit side.
-function lunarOrbit(g, t, light) {
+// Place each month at its last day. February occupies 28 lights, March 31.
+const monthEnds = [31,59,90,120,151,181,212,243,273,304,334,365];
+const dayAngle = day => zenith + TAU * day / days;
+function yearDay(t) {
+  // Half a second per calendar month, one beat of the prelude. Keep the
+  // varying month lengths, so the last light agrees with the December seal.
+  const beats = max(0,(t-trimIn)*2);
+  const i = floor(beats);
+  if (i>=monthEnds.length) return days;
+  return mix((monthEnds[i-1] || 0)+1,monthEnds[i],clamp((beats-i)/.96));
+}
+
+function monthNames(g, day, light) {
+  if (light <= .01) return;
   g.save();
-  g.rotate(-.4 + .065 * sin(t*.24));
-  const rail = g.createRadialGradient(0,0,273,0,0,585);
-  rail.addColorStop(0,'#ffe1a000');
-  rail.addColorStop(.3,'#ffcc7166');
-  rail.addColorStop(.61,'#eed8a3c2');
-  rail.addColorStop(1,'#dfa25728');
-  g.globalAlpha = light;
-  g.strokeStyle = rail;
-  for (const offset of [0,9]) {
-    g.lineWidth = offset ? .8 : 1.5;
-    g.beginPath();
-    g.ellipse(0,0,563+offset,232+offset,0,0,TAU);
-    g.stroke();
-  }
-  const phase = 3.58 + t*.061;
-  for(let i=0;i<2;i++) {
-    const a = phase + PI*i;
-    const x = 563*cos(a), y = 232*sin(a);
-    const k = light*S(310,380,Math.hypot(x,y));
-    if (k <= 0) continue;
-    if (i) {
-      north(g,x,y,17,champagne,k,.4);
-      continue;
+  g.globalCompositeOperation='source-over';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  for (let i=0; i<monthEnds.length; i++) {
+    const start = monthEnds[i-1] || 0;
+    const end = monthEnds[i];
+    const a = dayAngle(end);
+    const x = 393*cos(a), y = 382*sin(a);
+    const selected = gate(day,start-2,start+2,end,end+3);
+    const lit = S(start-1,start+3,day);
+    g.globalAlpha = light;
+    glow(g,x,y,65,[6,10,18],.96,.58);
+    if(selected) {
+      glow(g,x,y,56,[250,154,37],.78*selected,.72);
+      goldArc(g,351,3,'#ffda80',dayAngle(start)+.013,a-.013);
     }
+    g.fillStyle = selected>.4 ? '#fff8cc' : lit ? '#ffde96' : '#ccaf7c';
+    g.font = (26+5*selected)+'px Poem,serif';
+    g.shadowBlur = 3;
+    g.shadowColor = '#070911';
+    g.fillText((i+1)+'月',x,y,64);
+    g.shadowBlur = 0;
+    // The start of each month has a small diamond between names.
+    const mid = dayAngle((start+end)/2);
     g.save();
-    g.translate(x,y);
-    g.rotate(-.23);
-    g.globalAlpha=k;
-    glow(g,0,0,47,[255,186,78],.42);
-    g.beginPath();
-    g.arc(0,0,15,-PI*.46,PI*.84);
-    g.bezierCurveTo(-1,9,9,-3,15*cos(-PI*.46),15*sin(-PI*.46));
-    g.fillStyle='#ffe7aa';
-    g.fill();
+    g.translate(380*cos(mid),380*sin(mid));
+    g.rotate(mid+PI/4);
+    g.fillStyle = '#eabb6d';
+    g.fillRect(-3,-3,6,6);
     g.restore();
   }
   g.restore();
 }
 
-// Two counter-rotating grains of light, each with a long, tapered wake.
-function travellingStars(g,t,light) {
-  for(let i=0; i<2; i++) {
-    const dir = i ? -1 : 1;
-    const radius = i ? 305 : 316;
-    const a = i ? 2.8 - t*.234 : -2.48 + t*.325;
-    for (let j=0;j<20;j++) {
-      const x=a-dir*j*.074, y=x-dir*.075;
-      const power=1-j/20;
-      g.globalAlpha=light*power*power;
-      goldArc(g,radius,1.1+power*1.7,i?'#ffd17a':'#fff6d8',min(x,y),max(x,y));
-    }
-    const x=radius*cos(a), y=radius*sin(a);
-    north(g,x,y,i?13:21,champagne,light);
-    g.globalAlpha=light;
-    glow(g,x,y,77,champagne,.28,.065);
+// Wide satin orbits seen edge-on behind the dial.
+function lunarOrbit(g,t,light) {
+  g.save();
+  g.rotate(-.38+.09*sin(t*.38));
+  const rail = g.createRadialGradient(0,0,342,0,0,625);
+  rail.addColorStop(0,'#ffe1a000');
+  rail.addColorStop(.20,'#ffcc7155');
+  rail.addColorStop(.68,'#eed8a3dc');
+  rail.addColorStop(1,'#dfa25740');
+  g.globalAlpha=light;
+  g.strokeStyle=rail;
+  for (const offset of [0,10]) {
+    g.lineWidth=offset ? 1 : 1.8;
+    g.beginPath();
+    g.ellipse(0,0,596+offset,239+offset,0,0,TAU);
+    g.stroke();
   }
+  for (let i=0; i<2; i++) {
+    const a=t*.43+PI*i;
+    const x=596*cos(a), y=239*sin(a);
+    const k=light*S(385,464,Math.hypot(x,y));
+    north(g,x,y,15,ivory,k,.38);
+  }
+  g.restore();
+}
+
+// A warm crescent travels counterclockwise. A white comet runs clockwise.
+// Both stay inside the day markers even on narrow phones.
+function travellingStars(g,t,light) {
+  if(light<=.005) return;
+  const [a,b,c,d] = data;
+  g.save();
+  for (let i=0;i<2;i++) {
+    const moon=i===1;
+    const dir=moon ? -1 : 1;
+    const radius=moon ? 298 : 317;
+    const angle=zenith + (t-13)*(moon ? -.45 : .54);
+    const tintTail=moon ? '#ffb64d' : '#fff7de';
+    const length=moon ? 1.23 : 1.56;
+    // Tapered wake and loose gold flecks show the direction of travel.
+    for (let j=0;j<36;j++) {
+      const u=j/36, v=1-u;
+      const start=angle-dir*length*u, end=start-dir*length*.029;
+      g.globalAlpha=light*v*v;
+      goldArc(g,radius,1+5*v,tintTail,min(start,end),max(start,end));
+      g.globalAlpha*=.15;
+      goldArc(g,radius,4+14*v,tintTail,min(start,end),max(start,end));
+    }
+    g.fillStyle=tintTail;
+    for (let j=0;j<380;j++) {
+      const k=i*380+j;
+      const u=(a[k]+t*(.28+.3*d[k]))%1;
+      const theta=angle-dir*u*length;
+      const r=radius+(b[k]-.5)*(10+37*u)*sin(u*PI);
+      const size=1+3.5*c[k]**3;
+      g.globalAlpha=light*(1-u)*(.4+.6*d[k]);
+      g.fillRect(r*cos(theta),r*sin(theta),size,size);
+    }
+    const x=radius*cos(angle), y=radius*sin(angle);
+    g.globalAlpha=light;
+    if(!moon) {
+      glow(g,x,y,92,ivory,.42,.06);
+      north(g,x,y,30,ivory,light,.17);
+      continue;
+    }
+    g.save();
+    g.translate(x,y);
+    g.rotate(-.52+.15*cos(t));
+    g.scale(1.16,1.16);
+    glow(g,0,0,65,[255,184,63],.52);
+    // Keep the shadow side dark when the crescent passes over the comet.
+    g.globalCompositeOperation='source-over';
+    g.fillStyle='#171724';
+    g.beginPath(); g.arc(0,0,23,0,TAU); g.fill();
+    const gold=g.createLinearGradient(-22,0,12,0);
+    gold.addColorStop(0,'#fff9d8');
+    gold.addColorStop(.7,'#ffcb64');
+    gold.addColorStop(1,'#ed9b33');
+    g.fillStyle=gold;
+    g.beginPath();
+    g.moveTo(7,-23);
+    g.bezierCurveTo(-33,-18,-32,24,7,23);
+    g.bezierCurveTo(-13,16,-12,-15,7,-23);
+    g.fill();
+    north(g,10,1,7,champagne,light,.5);
+    g.restore();
+  }
+  g.restore();
 }
 
 // Spiral bands use seeded positions, including when seeking backwards.
@@ -187,11 +255,11 @@ function elapsedSectors(t) {
 }
 
 function starCalendar(g,t,cover,light) {
-  const beat = elapsedSectors(t);
-  const count = cover ? 0 : S(TL.COUNT_IN-.55,TL.COUNT_IN,t);
-  const progress = cover ? (t/24)%1 : S(trimIn+.12,13.78,t);
-  const head = t>=TL.COUNT_IN && !cover ? beat/TL.COUNTDOWN_SEC : progress;
-  const tip = zenith+TAU*head;
+  const beat=elapsedSectors(t);
+  const count=cover ? 0 : S(TL.COUNT_IN-.55,TL.COUNT_IN,t);
+  const day=cover ? 1+(days-1)*((t/16)%1) : yearDay(t);
+  const head=count===1 ? days*beat/TL.COUNTDOWN_SEC : day;
+  const tip=dayAngle(head);
   const angleStep=TAU/TL.COUNTDOWN_SEC;
   if (count>0) {
     for(let j=0;j<TL.COUNTDOWN_SEC;j++){
@@ -207,30 +275,30 @@ function starCalendar(g,t,cover,light) {
       north(g,336*cos(a),336*sin(a),14,champagne,count*light);
     }
   }
-  g.fillStyle='#fff4c2';
-  for (let j=0;j<days;j++) {
-    const u=j/days, a=zenith+TAU*u;
-    const lit=cover ? .74 : mix(S(u-.018,u,progress),S(u-.012,u,beat/TL.COUNTDOWN_SEC),count);
-    const distance=abs(u-head);
-    const lead=1-S(0,.055,min(distance,1-distance));
-    const pulse=.85+.15*cos(j*3.7+t*3);
-    const size=1.5+1.35*lit+2.15*lead;
-    g.globalAlpha=light*min(1,.12+.79*lit*pulse+.48*lead);
+  // A dark band isolates each point from the fine metal ticks.
+  g.globalAlpha=light*(1-count);
+  g.globalCompositeOperation='source-over';
+  goldArc(g,340,12,'#0e0e16');
+  g.globalCompositeOperation='screen';
+  for (let j=1;j<=days;j++) {
+    const a=dayAngle(j);
+    const lit=mix(S(j-.7,j,day),S(j-.7,j,beat*days/TL.COUNTDOWN_SEC),count);
+    const lead=1-S(0,9,abs(j-head));
+    const size=2.35+1.4*lit+1.12*lead;
+    g.globalAlpha=light*min(1,.26+.74*lit+.6*lead);
+    g.fillStyle=lit>.5 ? '#ffe298' : '#c9b384';
     g.fillRect(340*cos(a)-size/2,340*sin(a)-size/2,size,size);
   }
-  for(let i=0;i<12;i++){
-    const a=zenith+TAU*i/12;
-    const active=cover ? .81 : S(i/12-.04,i/12,progress);
-    north(g,362*cos(a),362*sin(a),i%3?8:16,ivory,light*(.23+.7*active),a);
+  for(const end of monthEnds) {
+    const a=dayAngle(end);
+    const k=S(end-4,end,day);
+    north(g,354*cos(a),354*sin(a),6+5*k,ivory,light*(.3+.66*k)*(1-count),a);
   }
   const x=340*cos(tip),y=340*sin(tip);
   g.globalAlpha=light;
-  glow(g,x,y,65,champagne,.47);
-  north(g,x,y,21,ivory,light);
-  if (!cover && count===0) {
-    g.globalAlpha = light*.95;
-    goldArc(g,340,2.1,'#ffda84',zenith,tip);
-  }
+  glow(g,x,y,46,champagne,.49);
+  north(g,x,y,15,ivory,light);
+  monthNames(g,day,light*(1-count));
 }
 
 // A breathing corona on each downbeat. Tangential drift bends the streaks
@@ -279,8 +347,8 @@ function celestialDial(g,w,t,cover){
   const cy=cover ? inset.y : mix(inset.y,417,S(trimIn,trimIn+1.25,t));
   const pull=cover ? 0 : S(-.64,-.13,dt);
   const radius = dialRadius(w,t,cover)*(1-.985*pull);
-  const writing = cover ? 0 : gate(t,6.93,8.4,12.88,14.45);
-  const light=cover ? 1 : (1-S(-.29,-.12,dt))*(1-.43*writing);
+
+  const light=cover ? 1 : (1-S(-.29,-.12,dt));
   if(light<=0) return;
   g.save();
   g.translate(0,cy);
@@ -297,12 +365,6 @@ function celestialDial(g,w,t,cover){
   travellingStars(g,clock,light*(1-.8*count));
   starCalendar(g,cover ? clock : t,cover,light);
   if(!cover) corona(g,t,light);
-  if (writing>0) {
-    // The written year extends outside the ring on wide screens.
-    g.globalCompositeOperation='source-over';
-    g.globalAlpha=writing;
-    glow(g,0,0,825,[6,9,17],.94,.39);
-  }
   g.restore();
 }
 

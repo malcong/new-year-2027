@@ -232,7 +232,11 @@
   },{passive:true,capture:true});
   setInterval(()=>{
     if(!loaded || (mode!=='poster' && mode!=='waiting')) return;
-    bloom(innerWidth*((next++ % 2 ? 0.79 : 0.21)+.13*(Math.random()-.5)),
-      innerHeight*(.15+.36*Math.random()),true);
+    // Keep automatic shells away from the calendar and its moving hands.
+    const side = next++ % 2 ? 1 : -1;
+    const narrow = innerWidth < innerHeight*1.28;
+    const x = innerWidth*(.5 + side*(narrow ? .29 : .36) + .08*(Math.random()-.5));
+    const y = innerHeight*(narrow ? .12 : .18 + .34*Math.random());
+    bloom(x,y,true);
   },2100);
 })();

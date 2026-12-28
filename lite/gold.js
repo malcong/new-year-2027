@@ -15,13 +15,13 @@ function goldSky(g,w,t,cover) {
   const [a,b,c,d,e] = data;
   const landscapeTime=cover && dialMotion.matches ? 3 : t;
   const night = cover ? 1 : 1-S(TL.ZERO-.88,TL.ZERO-.34,t);
-  skyDetails(g,w,landscapeTime,cover,night);
+  skyDetails(g,w,landscapeTime,night);
   const progress = cover ? 0 : S(5,TL.SURFACE.fall,t);
   const endX = min(w,1850)*0.251;
   const wave = u => 754 + 86*sin((u-.5-endX/w)*7 + (1-progress)*cos(landscapeTime*.5));
   glow(g,0,764,w*.68,champagne,.11*opacity,.16);
   // Paint the veil below the dial; it recedes before midnight.
-  const veil = opacity*(cover ? .9 : .42+.58*night);
+  const veil = opacity*(cover ? .82 : .32+.32*night);
   g.globalCompositeOperation='lighter';
   for(let i=0;i<4800*quality;i++){
     const u = (a[i]+landscapeTime*.013)%1;
@@ -58,7 +58,7 @@ function goldSky(g,w,t,cover) {
   g.restore();
 }
 
-function skyDetails(g,w,t,cover,light) {
+function skyDetails(g,w,t,light) {
   if (light<=0) return;
   // Oblique meteor trails outside the lettering.
   for(let i=0;i<4;i++){
@@ -75,30 +75,48 @@ function skyDetails(g,w,t,cover,light) {
   }
 }
 
-// Draw above the particles. During the transfer the centre is briefly empty.
+// The counter follows the illuminated points; it settles on the musical accent.
 function dialLettering(g,w,t) {
-  const opening = gate(t,trimIn,5.45,6.84,7.27);
-  const bridge = gate(t,14.12,14.5,15.49,15.86);
+  const opening = gate(t,trimIn,5.35,6.78,7.24);
+  const sweep = gate(t,trimIn,5.45,11.0,11.38);
+  const bridge = gate(t,14.18,14.59,15.58,16);
   const clock = gate(t,TL.COUNT_IN,TL.COUNT_IN+.15,TL.ZERO-.92,TL.ZERO-.64);
-  if (!opening && !bridge && !clock) return;
+  if (!sweep && !bridge && !clock) return;
   g.save();
-  const size = min(w*.043,34);
+  const r=dialRadius(w,t);
   g.textAlign='center';
   g.textBaseline='middle';
   g.fillStyle='#ffe6b4';
   g.shadowColor='#080a11';
   g.shadowBlur=5;
   if(clock) {
-    const y = 417-dialRadius(w,t)*.78;
+    const y=417-r*.78;
     g.globalAlpha=clock;
     g.font=min(w*.046,32)+'px DateFace,serif';
     glow(g,0,y,154,[4,8,18],.78,.22);
     g.fillText('23 : 59 : '+(60-ceil(TL.ZERO-t)),0,y);
+  } else if (bridge) {
+    const hit=gate(t,14.85,15.06,15.12,15.52);
+    g.globalAlpha=bridge;
+    glow(g,0,417,r*.94,[4,8,18],.76,.52);
+    glow(g,0,417,r*.87,champagne,.4*hit,.08);
+    g.font=r*(.405+.026*hit)+'px DateFace,serif';
+    g.fillText('365',0,417-.1*r);
+    g.font=r*.102+'px Poem,serif';
+    g.fillText('把这一年的光，带去明天',0,417+.25*r);
   } else {
-    g.globalAlpha=opening+bridge;
-    g.font=size+'px Poem,serif';
-    glow(g,0,417,size*9,[4,8,18],.76,.25);
-    g.fillText(opening ? '一年，三百六十五个日夜' : '把这一年的光，带去明天',0,417);
+    const day=floor(yearDay(t));
+    const y=417-r*.58;
+    g.globalAlpha=sweep;
+    glow(g,0,y,r*.59,[4,8,18],.9,.32);
+    g.font=r*.104+'px DateFace,serif';
+    g.fillText(String(day).padStart(3,'0')+'  /  365',0,y);
+    if(opening) {
+      g.globalAlpha=opening;
+      g.font=r*.108+'px Poem,serif';
+      glow(g,0,417,r*.95,[4,8,18],.74,.32);
+      g.fillText('每一颗星，都是走过的一天',0,417);
+    }
   }
   g.restore();
 }

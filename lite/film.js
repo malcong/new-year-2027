@@ -8,7 +8,7 @@ function arrive(p) {
     word = shape('2026');
   const time = p - TL.CUT,
     w = aspect * 1000,
-    sw = min(1, aspect * 0.756);
+    sw = dialRadius(w,TL.PEN.old[0]) / 665;
   const nibClock = cueTime(p),
     times = penTimes(word);
   // Preserve enough space between the grains in a narrow composition.
@@ -16,7 +16,7 @@ function arrive(p) {
 
   if (nibClock >= sandEnd) return;
   const dial = nibClock >= 13 ? dialRadius(w, nibClock) : 0;
-  const silk = min(1, w / 1420);
+  const silk = sw;
   const sweepGold = mix(-1.28, 1.28, S(4.46, 7.68, time));
 
   const glimmer = gate(time, 4.48, 4.68, 4.72, 5.57) + 0.53 * gate(time, 7.9, 8.23, 8.28, 8.97);
@@ -207,7 +207,6 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.translate(4 * sin(dt * 101) * tremor, 5 * cos(dt * 83) * tremor);
   }
   if (dt < 0) {
-    yearLights(w, t);
     flyingGold(w, t);
     if (t > TL.PEN.old[0] - 0.11 && p < TL.REFERENCE_IN) arrive(p);
     if (t >= 13 && t < TL.COUNT_IN) gatherGold(w, t);
@@ -249,7 +248,9 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   midnightStar(g, w, dt);
   lastDrop(g, w, t);
   finishSilk(g, w, t);
-  yearEve(g, w, t);
+  // Only reveal the December stamp once the last day has been lit.
+  const seal = gate(t,trimIn+6,trimIn+6.4,12.96,13.63);
+  if (seal) dateSeal(g,min(w,885),seal,true);
   newYearMark(g, w, dt);
   g.restore();
   if (!still) {

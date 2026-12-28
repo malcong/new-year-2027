@@ -10,15 +10,18 @@ def source(name):
     return path if path.is_file() else shared / name
 
 scripts = ("core.js","numerals.js","engine.js","ink.js","veil.js","night.js","gold.js","dial.js","sand.js","ripple.js","celebrate.js","pen.js","greeting.js","festival.js","newyear.js","evening.js","film.js","player.js","touch.js")
-assets = ("serif.woff", "bodoni.woff","brush.woff", "score.mp3")
+shared_assets = ("serif.woff", "bodoni.woff", "brush.woff")
+lite_assets = ("score.mp3", "stars.woff")
 licenses = ("notoserifsc.txt", "bodonimoda.txt","mashanzheng.txt")
 page = (root / "shell.html").read_text(encoding="utf-8")
 code = "'use strict';\nconst salvos = " + (shared / "salvos.json").read_text() + ";\n" + "\n".join(source(name).read_text(encoding="utf-8") for name in scripts)
 notices = "\n".join(source(name).read_text(encoding="utf-8") for name in licenses)
+notices = "Noto Serif CJK SC (stars.woff) © 2017-2024 Adobe (http://www.adobe.com/).\n" + notices
 page = page.replace("<style>", "<!-- Font licenses\n" + notices + "\n-->\n<style>", 1)
 page = page.replace("/*film*/", code)
-for name in assets:
-    data = b64encode((shared / "src" / name).read_bytes()).decode("ascii")
+for name in shared_assets + lite_assets:
+    asset = root / name if name in lite_assets else shared / "src" / name
+    data = b64encode(asset.read_bytes()).decode("ascii")
     page = page.replace("@" + name, data)
 out = root.parent / "docs"
 out.mkdir(exist_ok=True)

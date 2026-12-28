@@ -49,7 +49,7 @@ function flyingGold(w, t) {
   const age = (t - start) / (end - start);
   if (age < 0 || age > 1.21) return;
   const [a,b,c,d,e] = data;
-  const z = min(1, w * 0.000756);
+  const z = dialRadius(w,TL.PEN.old[0]) / 665;
   const x0 = min(w, 1850) * 0.251;
   const y1 = 416 + z * oldTwo[0][1];
   const fall = S(1.21, 0.99, age);
