@@ -88,12 +88,12 @@ function arrive(p) {
       (0.86 + 0.14 * sin(8 * time + fx * 0.012));
     // Only the grains used by the countdown remain after touchdown.
     const held = i < countGrains * quality ? sandLight : 0;
-    const lum = mix(penLight / (1 + 2.1 * flight), held, S(0.63, 1, sweep));
+    const lum = mix(penLight / (1 + 5.8 * flight), held, S(0.63, 1, sweep));
     if (sweep > 0.12) color = i % 3 ? champagne : ivory;
     dust(
       x + (1 - sweep) * 1.02 * sin(p + 19 * a[i]),
       416 + y + (1 - sweep) * cos(p * 0.89 + 19 * h[i]),
-      size * (1 + 2.4 * flight),
+      size * (1 + .9 * flight),
       size,
       tilt,
       color,
@@ -207,7 +207,6 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.translate(4 * sin(dt * 101) * tremor, 5 * cos(dt * 83) * tremor);
   }
   if (dt < 0) {
-    flyingGold(w, t);
     if (t > TL.PEN.old[0] - 0.11 && p < TL.REFERENCE_IN) arrive(p);
     if (t >= 13 && t < TL.COUNT_IN) gatherGold(w, t);
     if (t >= TL.COUNT_IN) {
@@ -244,11 +243,10 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.restore();
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
-  if (dt < 0) dialLettering(g, w, t);
   midnightStar(g, w, dt);
   lastDrop(g, w, t);
   finishSilk(g, w, t);
-  // Only reveal the December stamp once the last day has been lit.
+  // Let the last stroke settle before the seal appears.
   const seal = gate(t,trimIn+6,trimIn+6.4,12.96,13.63);
   if (seal) dateSeal(g,min(w,885),seal,true);
   newYearMark(g, w, dt);

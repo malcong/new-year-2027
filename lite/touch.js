@@ -232,7 +232,7 @@
   },{passive:true,capture:true});
   setInterval(()=>{
     if(!loaded || (mode!=='poster' && mode!=='waiting')) return;
-    // Keep automatic shells away from the calendar and its moving hands.
+    // Keep automatic shells away from the silk ring and title.
     const side = next++ % 2 ? 1 : -1;
     const narrow = innerWidth < innerHeight*1.28;
     const x = innerWidth*(.5 + side*(narrow ? .29 : .36) + .08*(Math.random()-.5));

@@ -44,40 +44,6 @@ function eveningLight(g, w, t) {
   g.restore();
 }
 
-function flyingGold(w, t) {
-  const start = TL.SURFACE.fall, end = TL.PEN.old[0];
-  const age = (t - start) / (end - start);
-  if (age < 0 || age > 1.21) return;
-  const [a,b,c,d,e] = data;
-  const z = dialRadius(w,TL.PEN.old[0]) / 665;
-  const x0 = min(w, 1850) * 0.251;
-  const y1 = 416 + z * oldTwo[0][1];
-  const fall = S(1.21, 0.99, age);
-  for (let i = -1; i < 1920 * quality; i++) {
-    const n = i + 22520;
-    const tail = i === -1 ? 0 : 0.39 * a[n];
-    const u = clamp(age - tail);
-    const q = sin(PI * u);
-    const drift = 0.156 * q;
-    const x = mix(x0, oldTwo[0][0] * z, S(0, 1, u) - drift);
-    const y = mix(733, y1, u) - 167 * q;
-    if (i === -1) {
-      const k = gate(age, 0.01, 0.28, 0.96, 1.05);
-      north(view, x, y, (12 + 6 * q) * sqrt(z), paleGold, k, -0.27 + u * 0.75);
-      glow(view, x, y, 138 * z, honey, 0.32 * k, 0.62);
-      continue;
-    }
-    const light = fall * gate(u, 0, 0.14, 0.97, 1) * (1 - tail / 0.39);
-    if (light < 0.007) continue;
-    const thin = (0.6 + b[n] * 0.75) / sqrt(quality);
-    const twist = q * z * (17 * sin(12 * u + e[n] * 2.2) + 43 * (c[n] - 0.5) * d[n] ** 4);
-    dust(x + twist * 0.35, y + twist, 4.6 * thin, thin, 0.6 - 0.81 * u,
-      i % 7 ? paleGold : pearl, light * (0.38 + b[n]));
-  }
-}
-
-// Five unclosed wakes of foil, curved like the carp's dorsal fin. The sky
-// changes hue on the drum, leaving the silhouette of each digit clear.
 const beatInks = [[250,228,180],[243,208,120],[255,240,202],[248,185,96],[255,218,133]];
 function fiveTides(w, t) {
   const clock = t - TL.COUNT_IN;

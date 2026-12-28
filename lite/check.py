@@ -15,15 +15,13 @@ def check_dial(page):
       return Math.abs(centre - face.y * innerHeight / 1000) < 1 &&
         centre + 1.18 * face.r * innerHeight / 1000 < buttons.top;
     }""")
-    # Match the twelve half-second sweeps to the calendar, including February.
+    # The star meets the brush and closes the opening at the musical accent.
     assert page.evaluate("""() => {
-      const jan1 = Date.UTC(2026, 0, 1);
-      return monthEnds.length === 12 && monthEnds.every((end, i) => {
-        const at = trimIn + i / 2;
-        const offset = month => (Date.UTC(2026, month, 1) - jan1) / 86400000;
-        return yearDay(at) === offset(i) + 1 &&
-          yearDay(at + .49) === end && end === offset(i + 1);
-      }) && yearDay(trimIn + 6) === days;
+      const [x,y] = starPoint(joinTime,false);
+      const [penX] = starPoint(TL.PEN.old[0]-trimIn,false);
+      return halfGap(8)>0 && halfGap(10)===0 &&
+        Math.abs(penX-oldTwo[0][0]*340/665)<.01 &&
+        Math.hypot(x-340*cos(seam),y-340*sin(seam))<.01;
     }""")
     # Each arc must finish before the next beat, even on the shortened last beat.
     assert page.evaluate("""() => {

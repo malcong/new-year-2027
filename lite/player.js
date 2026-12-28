@@ -672,8 +672,7 @@ $('quality').onchange = (e) => {
 };
 // Paint the cover star before preparing the procedural textures.
 const painted = () => new Promise(resolve => requestAnimationFrame(resolve));
-// Canvas needs the two extra opening glyphs ready before the first frame.
-Promise.all([ready, document.fonts?.load('48px Poem', '颗是')])
+ready
   .catch(() => {})
   .then(painted)
   .then(painted)
