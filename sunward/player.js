@@ -302,14 +302,7 @@ function controls() {
   $('waiting').hidden = mode !== 'waiting';
   $('bar').hidden = mode !== 'movie';
   $('replay').hidden = mode !== 'end';
-  screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
-  if (mode === 'end') {
-    screenCanvas.setAttribute('role', 'button');
-    endLabel();
-  } else {
-    screenCanvas.removeAttribute('role');
-    screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
-  }
+  updateFilmLabel();
   $('endSeal').hidden = mode !== 'end' || !witness;
   $('pause').hidden = $('syncTag').hidden = true;
   if (mode === 'movie') $(synced ? 'syncTag' : 'pause').hidden = false;
@@ -457,9 +450,9 @@ $('sound').onclick = () => {
   reveal();
 };
 const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function endLabel() {
-  const tip = isFullscreen() ? '双击退出全屏，' : '';
-  screenCanvas.setAttribute('aria-label', tip + '长按画面或按回车打开彩蛋');
+function updateFilmLabel() {
+  screenCanvas.setAttribute('aria-label', mode === 'end' && isFullscreen()
+    ? '新年快乐，双击退出全屏' : '愿你一路有光，跨年短片');
 }
 let fullscreenBusy = false;
 async function setFullscreen(enter) {
@@ -486,7 +479,7 @@ function leaveEndFullscreen() {
 screenCanvas.addEventListener('dblclick', leaveEndFullscreen);
 function fullIcon() {
   const full = isFullscreen();
-  if (mode === 'end') endLabel();
+  updateFilmLabel();
   $('corners').setAttribute(
     'd',
     full ? 'M9 4V9H4M15 4V9H20M20 15H15V20M9 20V15H4' : 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
@@ -542,8 +535,7 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'end' && e.target === screenCanvas) openEgg();
-    else if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'poster' || mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -712,8 +704,3 @@ ready
     console.error(err);
     document.body.innerHTML = '<p>加载失败，请用新版浏览器重新打开文件。</p>';
   });
-
-function openEgg() {
-  if (mode === 'end' && !document.querySelector('dialog[open]')) popup($('egg'));
-}
-$('eggClose').onclick = () => dismiss($('egg'));

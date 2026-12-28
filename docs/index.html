@@ -318,7 +318,8 @@ button svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-linec
 button.pill{min-width:10em;min-height:max(44px,3.05em);letter-spacing:.1em;padding:0 1.5em;border-color:#ffe8b988;background:#061021ac}
 @media(hover:hover){button:hover{background:#213759c4;box-shadow:0 0 12px #c8e4ff33}}
 #tools{--inset:max(20px,2.8vw,env(safe-area-inset-right));position:absolute;top:max(15px,3.6vh,env(safe-area-inset-top));right:var(--inset);display:flex;gap:12px}
-#cover:not([hidden]) ~ #tools #full{position:fixed;right:var(--inset);bottom:max(10px,2.8vh,env(safe-area-inset-bottom));min-width:44px;min-height:44px}
+main{--full-left:max(14px,2.8vw,env(safe-area-inset-left))}
+#full{position:fixed;left:var(--full-left);bottom:max(10px,2.8vh,env(safe-area-inset-bottom));min-width:44px;min-height:44px}
 #endSeal{pointer-events:none}
 .round{font-size:clamp(16px,1.27vw,24px);width:2.75em;height:2.75em;padding:0}
 [hidden]{display:none!important}
@@ -418,7 +419,7 @@ dialog[open]{position:fixed;inset:0;margin:auto;z-index:8}
 #extras{position:absolute;bottom:2%;left:0;right:0;text-align:center;display:flex;justify-content:center;align-items:center}
 #extras button{position:static;transform:none;color:#fff0d5;letter-spacing:.1em;font:clamp(14px,2.25vh,24px) system-ui;padding:.54em 1.35em}
 #actions{bottom:max(11.4%,53px)}
-#quality{position:absolute;left:2.6%;bottom:3.3%;padding:.5em;border:none;color:#efe5cfaf;background:transparent;font-size:13px;cursor:pointer}#quality option{background:#102432;color:white}
+#quality{position:absolute;right:2.6%;bottom:3.3%;padding:.5em;border:none;color:#efe5cfaf;background:transparent;font-size:13px;cursor:pointer}#quality option{background:#102432;color:white}
 dialog{background:radial-gradient(ellipse at 0 0,#2c5360a3,transparent 60%),linear-gradient(145deg,#0a2030,#081327)}
 dialog h2{font:normal 24px/1.65 Poem,serif;letter-spacing:.09em;margin:.1em auto .44em}
 dialog p{font-size:14px;line-height:1.69;color:#d7d9dd;margin:8px 0 15px}
@@ -429,21 +430,19 @@ button:disabled{opacity:.34;cursor:default}
 @media(hover:hover){#replay:hover{color:#fff2d5}}
 .touchWave{pointer-events:none;position:fixed;inset:auto;z-index:5;transform:translate(-50%,-50%)}
 #film{touch-action:manipulation;-webkit-touch-callout:none}
-#egg{text-align:center}
-@media(max-height:490px){#egg #oneLight{height:12vh}#egg h2{margin:.55em auto}}
-#egg h2{margin:1em auto;font-size:clamp(17px,3.25vh,24px)}
-#oneLight{width:184px;height:150px;margin:auto;background:radial-gradient(circle,#fff8de 2%,#ffdd8ecc 3%,#ffc16c3d 13%,transparent 62%);animation:breathe 3s ease-in-out infinite alternate}
 @keyframes breathe{to{opacity:.58;transform:scale(.84)}}
 @media(max-width:600px){
  #extras button{padding-inline:.95em}
 }
-@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#heading{top:18.2%}}
+@media(max-aspect-ratio:1/1){#extras{bottom:7%}#quality{bottom:1%;right:auto;left:50%;transform:translateX(-50%)}#actions{bottom:14%}#heading{top:18.2%}}
 @media(max-height:470px) and (min-aspect-ratio:1/1){#extras{bottom:0}#actions{bottom:max(12%,43px)}#quality{bottom:1%}}
 @media(max-width:555px) and (min-aspect-ratio:1/1){#endSeal{top:18%}}
 @media(max-height:585px) and (max-aspect-ratio:1/1){#actions{bottom:94px}#extras{bottom:43px}#heading{top:19%}}
 @media(max-height:430px){#chapter{font-size:12px;gap:.55em}#heading{top:9.6%}.years{font-size:14px}#inscription{margin-top:.28em}}
 @media(prefers-reduced-motion:reduce){body:not(.loaded)::before,button.gold::before{animation:none}}
 @media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
+#bar{padding-left:calc(var(--full-left) + clamp(44px,3.5vw,66px) + 10px);padding-bottom:max(12px,3.2vh,env(safe-area-inset-bottom))}
+@media(max-width:360px){#stamp{display:none}}
 </style>
 <body>
 <main>
@@ -482,10 +481,6 @@ button:disabled{opacity:.34;cursor:default}
 <button class="round" id="sound" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8.6a5 5 0 0 1 0 6.8M19 5.6a9 9 0 0 1 0 12.8"/></svg></button>
 <button class="round" id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path id="corners" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
 </div>
-<dialog id="egg" aria-label="拾起时光"><div class="dialogBody">
-<div id="oneLight"></div>
-<h2>曾照亮过你的那些瞬间，<br>也会照亮以后的路。</h2>
-<button class="pill gold" id="eggClose">收好这束光</button></div></dialog>
 <dialog id="editor" aria-labelledby="editTitle">
 <div class="dialogBody">
 <button id="close" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3 3 17"/></svg></button>
@@ -5818,14 +5813,7 @@ function controls() {
   $('waiting').hidden = mode !== 'waiting';
   $('bar').hidden = mode !== 'movie';
   $('replay').hidden = mode !== 'end';
-  screenCanvas.tabIndex = mode === 'end' ? 0 : -1;
-  if (mode === 'end') {
-    screenCanvas.setAttribute('role', 'button');
-    endLabel();
-  } else {
-    screenCanvas.removeAttribute('role');
-    screenCanvas.setAttribute('aria-label', '愿你一路有光，跨年短片');
-  }
+  updateFilmLabel();
   $('endSeal').hidden = mode !== 'end' || !witness;
   $('pause').hidden = $('syncTag').hidden = true;
   if (mode === 'movie') $(synced ? 'syncTag' : 'pause').hidden = false;
@@ -5973,9 +5961,9 @@ $('sound').onclick = () => {
   reveal();
 };
 const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function endLabel() {
-  const tip = isFullscreen() ? '双击退出全屏，' : '';
-  screenCanvas.setAttribute('aria-label', tip + '长按画面或按回车打开彩蛋');
+function updateFilmLabel() {
+  screenCanvas.setAttribute('aria-label', mode === 'end' && isFullscreen()
+    ? '新年快乐，双击退出全屏' : '愿你一路有光，跨年短片');
 }
 let fullscreenBusy = false;
 async function setFullscreen(enter) {
@@ -6002,7 +5990,7 @@ function leaveEndFullscreen() {
 screenCanvas.addEventListener('dblclick', leaveEndFullscreen);
 function fullIcon() {
   const full = isFullscreen();
-  if (mode === 'end') endLabel();
+  updateFilmLabel();
   $('corners').setAttribute(
     'd',
     full ? 'M9 4V9H4M15 4V9H20M20 15H15V20M9 20V15H4' : 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
@@ -6058,8 +6046,7 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'end' && e.target === screenCanvas) openEgg();
-    else if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'poster' || mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -6229,16 +6216,11 @@ ready
     document.body.innerHTML = '<p>加载失败，请用新版浏览器重新打开文件。</p>';
   });
 
-function openEgg() {
-  if (mode === 'end' && !document.querySelector('dialog[open]')) popup($('egg'));
-}
-$('eggClose').onclick = () => dismiss($('egg'));
-
 // Touch feedback runs independently of the film clock, including while paused.
 (() => {
   const pool = [];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = 0, hold, lastTap;
+  let pending = 0, tapStart, lastTap;
 
   // Feather each trace all the way to transparent. The same three stamps
   // supply the diffuse light, the narrow folds and the drifting flecks.
@@ -6365,38 +6347,32 @@ $('eggClose').onclick = () => dismiss($('egg'));
     if (!pending) pending = requestAnimationFrame(animate);
   }
 
-  function cancelHold() {
-    if (hold) clearTimeout(hold.timer);
-    hold = null;
-  }
   function cancelGesture() {
-    cancelHold();
+    tapStart = null;
     lastTap = null;
   }
   main.addEventListener('pointerdown', (e) => {
-    if (hold || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
+    if (tapStart || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
       cancelGesture();
     if (e.button !== 0 || e.target.closest('dialog, input, select, textarea')) return;
     const {clientX: x, clientY: y} = e;
     drop(x, y, !!e.target.closest('button'));
     if (mode !== 'end' || e.target !== screenCanvas || !e.isPrimary) return;
-    hold = {x, y, id: e.pointerId, start: e.timeStamp, timer: setTimeout(() => {
-      cancelGesture();
-      openEgg();
-    }, 780)};
+    if (e.pointerType !== 'mouse' && isFullscreen())
+      tapStart = {x, y, id: e.pointerId, start: e.timeStamp};
   }, {capture:true, passive:true});
   window.addEventListener('pointermove', e => {
-    if (hold && hold.id === e.pointerId &&
-        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelGesture();
+    if (tapStart && tapStart.id === e.pointerId &&
+        Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 14) cancelGesture();
   }, {passive:true});
   // Touchscreens do not consistently dispatch a native dblclick. Count only
   // completed short taps on the film, leaving the first ripple immediate.
   window.addEventListener('pointerup', e => {
-    if (!hold || hold.id !== e.pointerId) return;
-    const {x, y, start} = hold;
-    cancelHold();
+    if (!tapStart || tapStart.id !== e.pointerId) return;
+    const {x, y, start} = tapStart;
+    tapStart = null;
     if (mode !== 'end' || !isFullscreen() || e.target !== screenCanvas ||
-        e.pointerType === 'mouse' || e.timeStamp - start > 320 ||
+        e.timeStamp - start > 320 ||
         Math.hypot(e.clientX - x, e.clientY - y) > 14) {
       lastTap = null;
       return;

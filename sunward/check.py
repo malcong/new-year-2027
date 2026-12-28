@@ -207,11 +207,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             getComputedStyle(b).backgroundColor==='rgba(0, 0, 0, 0)' &&
             getComputedStyle(b).borderTopWidth==='0px' ''')
 
-    def cover_tools():
+    def check_tools():
         assert page.evaluate("""()=>{
             const box=id=>document.getElementById(id).getBoundingClientRect();
             const f=box('full'), s=box('sound');
-            return f.top>innerHeight*.72 && f.left>innerWidth*.7 && s.bottom<innerHeight*.25 &&
+            return f.top>innerHeight*.72 && f.left>=0 && f.right<innerWidth*.3 && s.bottom<innerHeight*.25 &&
                 f.width>=44 && f.height>=44 && $('full').contains(
                     document.elementFromPoint(f.left+f.width/2,f.top+f.height/2));
         }""")
@@ -225,7 +225,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         assert page.evaluate("mode==='end' && !playing && !document.querySelector('dialog[open]')")
         clean_end()
 
-    cover_tools()
+    check_tools()
     enter_full()
     tap_wave(230, 253)
     page.click('#start')
@@ -237,10 +237,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     tap_wave(496, 288)
     page.wait_for_selector('.touchWave:not([hidden])',state='detached',timeout=5000)
     assert page.evaluate('!playing && t===18.1')
+    check_tools()
     page.mouse.dblclick(490,230)
     assert page.evaluate("!!document.fullscreenElement && mode==='movie'")
     page.evaluate("end()")
     clean_end()
+    check_tools()
     tap_wave(500, 244)
     assert page.evaluate("!!document.fullscreenElement")
     page.mouse.dblclick(508,300)
@@ -256,10 +258,10 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.mouse.up()
     assert not page.locator('dialog[open]').count()
     page.mouse.down()
-    page.wait_for_selector('#oneLight',timeout=5000)
+    page.wait_for_timeout(950)
     page.mouse.up()
-    assert page.locator('#egg button').all_inner_texts()==['收好这束光']
-    page.click('#eggClose')
+    assert not page.locator('dialog[open]').count()
+    assert page.evaluate("mode==='end' && !screenCanvas.hasAttribute('role')")
     clean_end()
     page.click('#replay')
     page.wait_for_function("mode==='movie' && playing && t<3")
@@ -283,7 +285,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.wait_for_selector('.loaded main')
     assert page.evaluate('gift.to==="小满" && gift.from==="阿岚" && gift.msg==="所愿皆成真。"')
     assert not page.locator('input[type="file"]').count()
-    cover_tools()
+    check_tools()
     page.evaluate('()=>{window.delta=-60; Date.now=()=>zero+delta*1000}')
     page.click('#sync')
     page.wait_for_function("mode==='waiting'")
@@ -301,13 +303,10 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.touchscreen.tap(185,323)
     verify_exit()
     assert page.evaluate("witness")
-    page.focus('#film')
-    page.keyboard.press('Enter')
-    page.wait_for_selector('#oneLight')
-    page.click('#eggClose')
+    assert page.locator('dialog').count()==1 and page.locator('dialog#editor').count()==1
     clean_end()
     assert page.locator('#endSeal').is_visible()
     assert not requests, requests
     assert not errors, errors
     browser.close()
-    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, touch ripples, cover tools, mouse and touch fullscreen exit, quiet ending, long press, keyboard, light and witness seal')
+    print('PASS — offline playback, three quality settings, continuous swim, water contact, pen, leap, countdown, layered vista, midnight star, continuous fireworks, year-to-wish transition, seal, rotating cover, brush lettering, six wishes, text gift, midnight, touch ripples, cover tools, mouse and touch fullscreen exit, quiet ending, no long-press popup, witness seal')

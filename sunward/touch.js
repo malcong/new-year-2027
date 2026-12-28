@@ -2,7 +2,7 @@
 (() => {
   const pool = [];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = 0, hold, lastTap;
+  let pending = 0, tapStart, lastTap;
 
   // Feather each trace all the way to transparent. The same three stamps
   // supply the diffuse light, the narrow folds and the drifting flecks.
@@ -129,38 +129,32 @@
     if (!pending) pending = requestAnimationFrame(animate);
   }
 
-  function cancelHold() {
-    if (hold) clearTimeout(hold.timer);
-    hold = null;
-  }
   function cancelGesture() {
-    cancelHold();
+    tapStart = null;
     lastTap = null;
   }
   main.addEventListener('pointerdown', (e) => {
-    if (hold || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
+    if (tapStart || !e.isPrimary || e.target !== screenCanvas || mode !== 'end' || e.button !== 0)
       cancelGesture();
     if (e.button !== 0 || e.target.closest('dialog, input, select, textarea')) return;
     const {clientX: x, clientY: y} = e;
     drop(x, y, !!e.target.closest('button'));
     if (mode !== 'end' || e.target !== screenCanvas || !e.isPrimary) return;
-    hold = {x, y, id: e.pointerId, start: e.timeStamp, timer: setTimeout(() => {
-      cancelGesture();
-      openEgg();
-    }, 780)};
+    if (e.pointerType !== 'mouse' && isFullscreen())
+      tapStart = {x, y, id: e.pointerId, start: e.timeStamp};
   }, {capture:true, passive:true});
   window.addEventListener('pointermove', e => {
-    if (hold && hold.id === e.pointerId &&
-        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) cancelGesture();
+    if (tapStart && tapStart.id === e.pointerId &&
+        Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 14) cancelGesture();
   }, {passive:true});
   // Touchscreens do not consistently dispatch a native dblclick. Count only
   // completed short taps on the film, leaving the first ripple immediate.
   window.addEventListener('pointerup', e => {
-    if (!hold || hold.id !== e.pointerId) return;
-    const {x, y, start} = hold;
-    cancelHold();
+    if (!tapStart || tapStart.id !== e.pointerId) return;
+    const {x, y, start} = tapStart;
+    tapStart = null;
     if (mode !== 'end' || !isFullscreen() || e.target !== screenCanvas ||
-        e.pointerType === 'mouse' || e.timeStamp - start > 320 ||
+        e.timeStamp - start > 320 ||
         Math.hypot(e.clientX - x, e.clientY - y) > 14) {
       lastTap = null;
       return;
