@@ -190,7 +190,6 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   world();
   if (cover) {
     goldSky(g, w, t, true);
-    finishSilk(g, w, t);
     g.restore();
     return;
   }
@@ -212,7 +211,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     if (t >= TL.COUNT_IN) {
       midnightSky(w, t, pulse);
       fiveTides(w, t);
-      glow(g, 0, 417, 434, [255, 155, 55], 0.127 + 0.068 * pulse);
+      glow(g, 0, 417, 434, [255, 155, 55], 0.038 + 0.046 * pulse);
       lanternNumber(t, heart, pulse);
     }
   } else {
@@ -245,7 +244,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
   midnightStar(g, w, dt);
   lastDrop(g, w, t);
-  finishSilk(g, w, t);
+  if (dt >= 0) finishSilk(g, w, t);
   // Let the last stroke settle before the seal appears.
   const seal = gate(t,trimIn+6,trimIn+6.4,12.96,13.63);
   if (seal) dateSeal(g,min(w,885),seal,true);

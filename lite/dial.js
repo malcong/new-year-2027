@@ -81,12 +81,12 @@ function silkRing(g,clock,gap,light) {
     goldArc(g,340,size,foil,first,first+span);
   }
   // The folds catch loose specks. Only a passing glint reveals a facet.
-  for(let j=0;j<3200*(.4+.6*quality);j++){
+  for(let j=0;j<1050*(.55+.45*quality);j++){
     const u=(a[j]+clock*.016)%1;
     const theta=first+span*u;
     const r=340+width*sin(theta*2-clock*.86)*cos(theta+clock*.5)
-      +(b[j]-.5)*(20+163*c[j]**3);
-    const size=1+3.6*e[j]**5;
+      +(b[j]-.5)*(11+54*c[j]**3);
+    const size=1+3*e[j]**5;
     g.globalAlpha=light*(.25+.72*d[j])*(.62+.38*cos(clock*3+63*e[j]));
     g.fillStyle=j%4 ? '#ffc15e' : '#fff5d7';
     g.fillRect(r*cos(theta),r*sin(theta),size,size);
@@ -235,7 +235,6 @@ function celestialDial(g,w,t,cover){
   g.scale(radius/dialUnit,radius/dialUnit);
   g.globalCompositeOperation='screen';
   g.globalAlpha=light;
-  glow(g,0,0,550,champagne,.092,.82);
   const age=cover ? 0 : t-trimIn;
   const fading=1-S(10.16,11.4,age);
   if(fading>0) {

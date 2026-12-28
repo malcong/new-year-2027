@@ -1,8 +1,8 @@
-# 愿你一路有光 · 黑金跨年版 V5
+# 愿你一路有光 · 黑金跨年版 V6
 
 [离线播放](../docs/lite.html) · [V24 完整版](../docs/index.html)
 
-封面的香槟金光环由 30 道细丝交织而成，右上方留一道缺口。光丝起伏时，十二个切面依次反光。星星沿环而行，偶尔偏离轨道，在标题旁留下一小段光尾。
+封面与倒数前使用无颗粒的深蓝黑渐变，金砂沿光环和下方的光带流动。香槟金光环由 30 道细丝交织而成，右上方留一道缺口。光丝起伏时，十二个切面依次反光。星星沿环而行，偶尔偏离轨道，在标题旁留下一小段光尾。
 
 封面和等待页每 2.1 秒自动燃放烟花，也可轻触夜空点亮烟花。系统开启「减少动态效果」后，封面星轨保持静止，年份扫光、额外烟花和日冕光丝关闭。
 
@@ -31,8 +31,8 @@
 ```sh
 python3 lite/build.py
 python3 lite/check.py
-python3 lite/render.py --output /tmp/Sunward-Lite-V5.mp4
-python3 lite/render.py --opening --width 540 --height 960 --output /tmp/Sunward-V5-Opening.mp4
+python3 lite/render.py --output /tmp/Sunward-Lite-V6.mp4
+python3 lite/render.py --opening --width 540 --height 960 --output /tmp/Sunward-V6-Opening.mp4
 ```
 
 构建优先使用本目录的脚本，其余素材与渲染代码取自 `sunward/`。检查脚本会离线验证横竖屏布局、起笔和合环位置、播放控制、音轨定位和模拟跨年。视频导出读取单文件内的画面和音轨，默认输出 1280 × 720、24 帧每秒的无控件正片。`--opening` 只导出倒数前的 12 秒。请使用尚不存在的输出文件名。
