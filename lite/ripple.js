@@ -1,4 +1,4 @@
-// Colour reaches the horizon one beat at a time. Air flows inward with no dial.
+// Colour reaches the horizon one beat at a time. The light folds inward with the dial.
 function midnightSky(w, t, pulse) {
   const left = TL.ZERO - t,
     r = TL.COUNTDOWN_SEC - left;

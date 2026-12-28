@@ -442,22 +442,25 @@ button:disabled{opacity:.34;cursor:default}
 @media(prefers-reduced-motion:reduce){body:not(.loaded)::before,button.gold::before{animation:none}}
 @media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
 #cover{background:transparent}
-#heading{top:42%;left:50%;right:auto;transform:translate(-50%,-50%);width:96vw}
-#heading h1{display:flex;align-items:center;justify-content:center;gap:1em;text-shadow:0 2px 12px #000}
-#heading h1:before,#heading h1:after{content:"";height:1px;width:2.5em;background:linear-gradient(90deg,transparent,#f3d078)}
+#heading{left:50%;right:auto;transform:translate(-50%,-50%);width:96vw;--radius:min(41vw,32vh)}
+#heading h1{display:flex;align-items:center;justify-content:center;gap:.68em;text-shadow:0 2px 12px #000;
+ margin:0;font:clamp(13px,calc(var(--radius)*.113),46px) Poem,serif;letter-spacing:.26em;color:#ffe4a5;-webkit-text-fill-color:currentColor}
+#heading h1:before,#heading h1:after{content:"";height:1px;width:1.85em;background:linear-gradient(90deg,transparent,#f3d078)}
 #heading h1:after{transform:rotate(180deg)}
-#eveDate{font: min(3.3vw,2.2vh,21px) DateFace,serif;color:#f3d078;letter-spacing:.25em;margin-bottom:2vh}
-#eveDate span{display:inline-block;margin:0 .8em;color:#fff3c6;animation:glint 4s ease-in-out infinite}
-#heading p{text-shadow:0 1px 6px #000,0 0 16px #000}
-#heading h1{margin:0;font:clamp(16px,min(4.6vw,3.4vh),32px) Poem,serif;letter-spacing:.32em;color:#f3d078;-webkit-text-fill-color:currentColor}
-#goldYear{font: min(34vw,27vh,250px)/1.08 DateFace,serif;filter:drop-shadow(0 3px 16px #c28a332e);letter-spacing:-.025em;padding-right:.045em;background:linear-gradient(112deg,#aa7836,#f3d078 24%,#fff5cf 36%,#c59243 46%,#f3d078 55%,#fffdf2 60%,#f3d078 65%,#a6742d);background-size:240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:polish 6s ease-in-out infinite alternate}
-@keyframes polish{to{background-position:100% 0}}
-#heading p{font: min(3.8vw,2.65vh,24px) Poem,serif;letter-spacing:.14em;color:#fff4d9;margin:1.4vh 0 0}
+#eveDate{font:calc(var(--radius)*.073) DateFace,serif;color:#f3d078;letter-spacing:.18em;margin-bottom:calc(var(--radius)*.066)}
+#eveDate span{display:inline-block;margin:0 .68em;color:#fff3c6;animation:glint 4s ease-in-out infinite}
+#goldYear{font:calc(var(--radius)*.738)/1.06 DateFace,serif;filter:drop-shadow(0 3px 16px #e093263d);letter-spacing:-.021em;padding-right:.025em;
+ background:linear-gradient(110deg,transparent 38%,#fffcecd4 48%,transparent 55%) 100% 50% / 260% 100%,
+ linear-gradient(175deg,#ae722b 8%,#ffdc83 26%,#fff4cd 42%,#d59841 59%,#ffe5a0 73%,#a96d27 96%);
+ background-clip:text;-webkit-background-clip:text;color:transparent;animation:polish 5.8s ease-in-out infinite}
+@keyframes polish{0%,12%{background-position:100% 0,0 0}72%,100%{background-position:0 0,0 0}}
+#heading p,#inscription{font:calc(var(--radius)*.085) Poem,serif;letter-spacing:.1em;color:#fff4d9;margin:calc(var(--radius)*.04) auto 0;text-shadow:0 1px 6px #000,0 0 16px #000}
+#inscription{max-width:calc(var(--radius)*1.29);font-size:calc(var(--radius)*.08);overflow-wrap:anywhere}
 #heading:has(#inscription:not([hidden])) p{display:none}
 #actions .pill{background:#090a0fbd;border:1px solid #f3d07885;color:#ffe9bd}
 #actions #start{background:linear-gradient(110deg,#d2a354,#fff0be,#f3d078);color:#251909;text-shadow:none}
 #chapter b{background:#33291c;border-color:#f3d078;color:#f3d078}
-@media(max-height:510px){#heading{top:39%;padding:2vh 0}#goldYear{font-size:20vh}#heading p{font-size:12px}}
+@media(max-height:400px){#heading h1{font-size:12px}#heading p{font-size:10px;letter-spacing:.06em}#eveDate{font-size:8px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){#goldYear,#eveDate span{animation:none}}
 #bar{padding-left:calc(var(--full-left) + clamp(44px,3.5vw,66px) + 10px);padding-bottom:max(12px,3.2vh,env(safe-area-inset-bottom))}
 @media(max-width:360px){#stamp{display:none}}
@@ -2405,35 +2408,44 @@ function goldSky(g,w,t,cover) {
   g.fillRect(-w/2,0,w,1000);
   g.globalCompositeOperation = 'screen';
   const [a,b,c,d,e] = data;
-  celestialDial(g,w,t,cover,opacity);
+  const landscapeTime=cover && dialMotion.matches ? 3 : t;
+  const night = cover ? 1 : 1-S(TL.ZERO-.88,TL.ZERO-.34,t);
+  skyDetails(g,w,landscapeTime,cover,night);
   const progress = cover ? 0 : S(5,TL.SURFACE.fall,t);
   const endX = min(w,1850)*0.251;
-  const wave = u => 733 + 105*sin((u-.5-endX/w)*7 + (1-progress)*cos(t*.5));
-  glow(g,0,732,w*.68,champagne,.12*opacity,.16);
+  const wave = u => 754 + 86*sin((u-.5-endX/w)*7 + (1-progress)*cos(landscapeTime*.5));
+  glow(g,0,764,w*.68,champagne,.11*opacity,.16);
+  // Paint the veil below the dial; it recedes before midnight.
+  const veil = opacity*(cover ? .9 : .42+.58*night);
+  g.globalCompositeOperation='lighter';
   for(let i=0;i<4800*quality;i++){
-    const u = (a[i]+t*.013)%1;
+    const u = (a[i]+landscapeTime*.013)%1;
     const x = (u-.5)*w;
     const band = i%4;
     const y = band ? wave(u)+ (b[i]-.5)*(12+290*c[i]**3)
-      + 47*sin(11*u+t*.58+band*.7) : b[i]*1000;
+      + 47*sin(11*u+landscapeTime*.58+band*.7) : b[i]*1000;
     const r = .45+2.3*d[i]**5;
-    g.fillStyle = tint(i%5 ? champagne : ivory, (.12+.74*e[i])*(.68+.32*sin(t*2+i)));
+    g.fillStyle = i%5 ? '#f3d078' : '#fff5d5';
+    g.globalAlpha=veil*(.12+.74*e[i])*(.68+.32*sin(landscapeTime*2+i));
     g.fillRect(x,y,r,r);
     if(i%149===0) north(g,x,y,6+r,champagne,.63*opacity,.17);
   }
+  g.globalCompositeOperation='screen';
+  g.globalAlpha=veil;
   for(let i=0;i<21;i++){
     g.beginPath();
     for(let j=0;j<=180;j++){
       const u=j/180;
-      g.lineTo(w*(u-.5),wave(u)+ (i-10)*4*sin(u*8+t*.38)+38*sin(u*11+t*.58+i*.1));
+      g.lineTo(w*(u-.5),wave(u)+ (i-10)*4*sin(u*8+landscapeTime*.38)+38*sin(u*11+landscapeTime*.58+i*.1));
     }
     g.lineWidth=i%7 ? .72 : 1.6;
     g.strokeStyle=tint(champagne,i%7 ? .12 : .41);
     g.stroke();
   }
+  if (cover || t<TL.ZERO) celestialDial(g,w,t,cover);
   if(!cover && t<TL.SURFACE.fall){
     const x = mix(-w*.18,endX,progress);
-    const y = mix(255,wave(x/w+.5),progress)-70*sin(PI*progress);
+    const y = mix(255,733,progress)-70*sin(PI*progress);
     const alpha = gate(t,5,5.18,5.52,5.63);
     glow(g,x,y,154,champagne,.55*alpha);
     north(g,x,y,29,ivory,alpha,t*.46);
@@ -2441,60 +2453,8 @@ function goldSky(g,w,t,cover) {
   g.restore();
 }
 
-function gatherGold(w,t){
-  const [a,b,c,d] = data, five = shape('5');
-  const z = min(1,aspect*.756);
-  for(let i=0;i<5800*quality;i++){
-    const u = S(13.4,17,t), k = S(14.6+c[i]*.7,17,t);
-    const angle = TAU*(a[i]+u*.86);
-    const radius = z*(320+sin(PI*u)*(110+140*d[i]));
-    const j = 3*floor(a[i]*five.length/3);
-    const size=min(562,aspect*769)*1.062;
-    const x=mix(radius*cos(angle),size*five[j],k);
-    const y=mix(radius*.56*sin(angle),size*five[j+1],k);
-    dust(x,417+y,3+6*(1-k),2,angle+PI/2,i%3?champagne:ivory,
-      S(13,14.7,t)*(.22+.66*b[i]));
-  }
-}
-
-// One mark per day. The last arc becomes a five-second clock.
-function celestialDial(g,w,t,cover,opacity) {
-  const r = min(w*.43,370);
-  const cy = cover ? 420 : 417;
-  const phase = cover ? t/39 : t < 17 ? S(5,16.9,t) : (t-17)/5;
-  const light = opacity * (cover ? 1 : 1-S(21.35,22,t));
-  if(light<=0) return;
-  g.save();
-  g.translate(0,cy);
-  glow(g,0,0,r*1.7,champagne,.105*light,.79);
-  for(let i=0;i<365;i++){
-    const u=i/365;
-    const angle=TAU*u-PI/2;
-    const major=i%5===0;
-    const shine=(1+cos(angle-TAU*phase+PI/2))**12/4096;
-    const len=(major?9:3)+shine*12;
-    g.strokeStyle=tint(champagne,light*((major ? 0.31 : 0.14)+shine*.55));
-    g.lineWidth=major?1.6:1;
-    g.beginPath();
-    g.moveTo(r*cos(angle),r*sin(angle));
-    g.lineTo((r+len)*cos(angle),(r+len)*sin(angle));
-    g.stroke();
-  }
-  for(let i=0;i<12;i++){
-    const a=i*PI/6;
-    north(g,(r+24)*cos(a),(r+24)*sin(a),i%3?4:9,champagne,light*.78,a);
-  }
-  for(let i=0;i<2;i++){
-    const a=TAU*phase-PI/2+i*PI;
-    const radius=r-9-i*9;
-    g.beginPath();
-    g.arc(0,0,radius,a-1.6,a);
-    g.lineWidth=1.4;
-    g.strokeStyle=tint(champagne,light*.44);
-    g.stroke();
-    north(g,radius*cos(a),radius*sin(a),i?7:15,ivory,light,0);
-  }
-  g.restore();
+function skyDetails(g,w,t,cover,light) {
+  if (light<=0) return;
   // Oblique meteor trails outside the lettering.
   for(let i=0;i<4;i++){
     const u=(t*.31+i*.25)%1;
@@ -2508,22 +2468,415 @@ function celestialDial(g,w,t,cover,opacity) {
     g.beginPath();g.moveTo(x,y);g.lineTo(x+138,y-97);g.stroke();
     north(g,x,y,6,ivory,k);
   }
-  if(cover) return;
+}
+
+// Draw above the particles. During the transfer the centre is briefly empty.
+function dialLettering(g,w,t) {
+  const opening = gate(t,trimIn,5.45,6.84,7.27);
+  const bridge = gate(t,14.12,14.5,15.49,15.86);
+  const clock = gate(t,TL.COUNT_IN,TL.COUNT_IN+.15,TL.ZERO-.92,TL.ZERO-.64);
+  if (!opening && !bridge && !clock) return;
   g.save();
+  const size = min(w*.043,34);
   g.textAlign='center';
-  g.font=min(w*.042,31)+'px Poem,serif';
+  g.textBaseline='middle';
   g.fillStyle='#ffe6b4';
-  g.globalAlpha=gate(t,5,5.45,6.95,7.55);
-  g.fillText('一年，三百六十五个日夜',0,417);
-  g.globalAlpha=gate(t,13.85,14.65,16.25,16.88);
-  g.fillText('把这一年的光，带去明天',0,720);
-  g.globalAlpha=S(16.98,17.03,t)*light;
-  g.font=min(w*.046,32)+'px DateFace,serif';
-  g.fillText('23 : 59 : '+floor(38+t),0,121);
+  g.shadowColor='#080a11';
+  g.shadowBlur=5;
+  if(clock) {
+    const y = 417-dialRadius(w,t)*.78;
+    g.globalAlpha=clock;
+    g.font=min(w*.046,32)+'px DateFace,serif';
+    glow(g,0,y,154,[4,8,18],.78,.22);
+    g.fillText('23 : 59 : '+(60-ceil(TL.ZERO-t)),0,y);
+  } else {
+    g.globalAlpha=opening+bridge;
+    g.font=size+'px Poem,serif';
+    glow(g,0,417,size*9,[4,8,18],.76,.25);
+    g.fillText(opening ? '一年，三百六十五个日夜' : '把这一年的光，带去明天',0,417);
+  }
   g.restore();
 }
 
-// Colour reaches the horizon one beat at a time. Air flows inward with no dial.
+// The engraving is drawn in a local coordinate system with a 340-unit radius.
+// The day lights, travelling gold and corona all share the same twelve o'clock.
+const dialUnit = 340;
+const zenith = -PI / 2;
+const dialMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function coverLayout(w) {
+  const compact = 1 - S(335, 570, innerHeight);
+  const portrait = 1 - S(620, 1050, w);
+  const y = 395 + 25 * portrait - 43 * compact;
+  // Leave room below the six o'clock jewel for the two play buttons.
+  const actionTop = w <= 1000 ? 1000 - (max(.14 * innerHeight, innerHeight <= 585 ? 94 : 0) + 46)*1000/innerHeight : 1000;
+  return {
+    y,
+    r: min(w * .414, 329 - 52 * compact, max(164, (actionTop - y - 18) * .87)),
+  };
+}
+
+function dialRadius(w, t, cover = false) {
+  if (cover) return coverLayout(w).r;
+  const r = min(w * .42, 344);
+  return mix(coverLayout(w).r, r, S(trimIn, trimIn + 1.25, t));
+}
+
+function fitHeading() {
+  const {y, r} = coverLayout(1000 * innerWidth / innerHeight);
+  const title = $('heading');
+  title.style.setProperty('--radius', r * innerHeight / 1000 + 'px');
+  title.style.top = (y / 10) + '%';
+}
+addEventListener('resize', fitHeading);
+
+function goldArc(g, radius, width, color, start = 0, end = TAU) {
+  g.beginPath();
+  g.arc(0, 0, radius, start, end);
+  g.lineWidth = width;
+  g.strokeStyle = color;
+  g.stroke();
+}
+
+// The static dial and stippled halo are painted once, independent of quality.
+let engraving;
+function clockFace() {
+  if (engraving) return engraving;
+  const tile = sheet(1440, 1440), g = tile.getContext('2d');
+  g.translate(720, 720);
+  g.scale(1.5, 1.5);
+  const gold = g.createLinearGradient(-218,-306,240,289);
+  for (const [at, color] of [[0,'#77411d'],[.12,'#fff2ba'],[.31,'#b87e38'],
+    [.48,'#ffe4a1'],[.68,'#8f5d2a'],[.85,'#fce6a5'],[1,'#995521']])
+    gold.addColorStop(at, color);
+  const rim = g.createRadialGradient(0,0,235,0,0,460);
+  for (const [at, color] of [[0,'#8b481100'],[.3,'#be650911'],[.44,'#ffbd502d'],
+    [.47,'#ffca6258'],[.5,'#ffae3520'],[.7,'#ffa13707'],[1,'#fbae4700']])
+    rim.addColorStop(at, color);
+  g.fillStyle = rim;
+  g.fillRect(-460,-460,920,920);
+  goldArc(g, 340, 1.6, gold);
+  goldArc(g, 345, .85, '#efc579a1');
+  goldArc(g, 315, .85, '#f7c47080');
+  goldArc(g, 306, 1.1, '#eab15559');
+  for (let i = 0; i < days; i++) {
+    const a = zenith + TAU * i / days;
+    const length = i % 5 ? 7 : 14;
+    g.beginPath();
+    g.moveTo(336*cos(a), 336*sin(a));
+    g.lineTo((336-length)*cos(a), (336-length)*sin(a));
+    g.lineWidth = i % 5 ? 1 : 1.8;
+    g.strokeStyle = i % 5 ? '#edc28094' : gold;
+    g.stroke();
+  }
+  for (let i=0; i<12; i++) {
+    g.save();
+    g.rotate(i*PI/6);
+    const cardinal = i%3 === 0;
+    const half = cardinal ? 11 : 6;
+    const tip = cardinal ? 25 : 14;
+    // A chased outer rail broken at each month, with a bevelled gold lozenge.
+    goldArc(g, 362, 1, '#dbad657a', zenith+.046, zenith+PI/6-.046);
+    g.translate(0,-362);
+    glow(g,0,0,half*4,champagne,.23);
+    g.beginPath();
+    g.moveTo(0,-tip); g.lineTo(half,0); g.lineTo(0,tip); g.lineTo(-half,0);
+    g.closePath();
+    g.strokeStyle = '#ffdc97';
+    g.lineWidth = 1.35;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(0,-tip); g.lineTo(half,0); g.lineTo(-half,0); g.lineTo(0,tip);
+    g.fillStyle = '#ffc46197';
+    g.fill();
+    g.restore();
+  }
+  engraving = tile;
+  return tile;
+}
+
+// An inclined orbit passes behind the face. The gold crescent is drawn with
+// intersecting curves so the night sky shows through its unlit side.
+function lunarOrbit(g, t, light) {
+  g.save();
+  g.rotate(-.4 + .065 * sin(t*.24));
+  const rail = g.createRadialGradient(0,0,273,0,0,585);
+  rail.addColorStop(0,'#ffe1a000');
+  rail.addColorStop(.3,'#ffcc7166');
+  rail.addColorStop(.61,'#eed8a3c2');
+  rail.addColorStop(1,'#dfa25728');
+  g.globalAlpha = light;
+  g.strokeStyle = rail;
+  for (const offset of [0,9]) {
+    g.lineWidth = offset ? .8 : 1.5;
+    g.beginPath();
+    g.ellipse(0,0,563+offset,232+offset,0,0,TAU);
+    g.stroke();
+  }
+  const phase = 3.58 + t*.061;
+  for(let i=0;i<2;i++) {
+    const a = phase + PI*i;
+    const x = 563*cos(a), y = 232*sin(a);
+    const k = light*S(310,380,Math.hypot(x,y));
+    if (k <= 0) continue;
+    if (i) {
+      north(g,x,y,17,champagne,k,.4);
+      continue;
+    }
+    g.save();
+    g.translate(x,y);
+    g.rotate(-.23);
+    g.globalAlpha=k;
+    glow(g,0,0,47,[255,186,78],.42);
+    g.beginPath();
+    g.arc(0,0,15,-PI*.46,PI*.84);
+    g.bezierCurveTo(-1,9,9,-3,15*cos(-PI*.46),15*sin(-PI*.46));
+    g.fillStyle='#ffe7aa';
+    g.fill();
+    g.restore();
+  }
+  g.restore();
+}
+
+// Two counter-rotating grains of light, each with a long, tapered wake.
+function travellingStars(g,t,light) {
+  for(let i=0; i<2; i++) {
+    const dir = i ? -1 : 1;
+    const radius = i ? 305 : 316;
+    const a = i ? 2.8 - t*.234 : -2.48 + t*.325;
+    for (let j=0;j<20;j++) {
+      const x=a-dir*j*.074, y=x-dir*.075;
+      const power=1-j/20;
+      g.globalAlpha=light*power*power;
+      goldArc(g,radius,1.1+power*1.7,i?'#ffd17a':'#fff6d8',min(x,y),max(x,y));
+    }
+    const x=radius*cos(a), y=radius*sin(a);
+    north(g,x,y,i?13:21,champagne,light);
+    g.globalAlpha=light;
+    glow(g,x,y,77,champagne,.28,.065);
+  }
+}
+
+// Spiral bands use seeded positions, including when seeking backwards.
+function orbitDust(g,t,light) {
+  const [a,b,c,d,e] = data;
+  const n = floor(3350*(.38+.62*quality));
+  const reduced = dialMotion.matches;
+  g.globalCompositeOperation='lighter';
+  g.fillStyle='#ffdc8a';
+  for(let i=0;i<n;i++){
+    const direction = i%3 ? 1 : -1;
+    const theta=TAU*a[i]+direction*t*(.065+.07*c[i]);
+    const stream=sin(theta*3-direction*t*.56+direction*.86);
+    const r=354+stream*19+(b[i]-.5)*(18+206*d[i]**3);
+    const x=r*cos(theta), y=r*sin(theta);
+    const shimmer = .64+.36*cos(4*t+67*e[i]);
+    const size = .96 + 2.36*c[i]**5;
+    g.globalAlpha=light*shimmer*(.21+.77*e[i]);
+    g.fillRect(x,y,size,size);
+    if (i%113===0 && !reduced) north(g,x,y,4+5*b[i],champagne,light*shimmer);
+  }
+  g.globalCompositeOperation='screen';
+}
+
+// Each beat lights 73 more days. The final segment closes before the
+// contraction so the full circle is visible even at low frame rates.
+function elapsedSectors(t) {
+  const age=clamp((t-TL.COUNT_IN)/TL.COUNTDOWN_SEC)*TL.COUNTDOWN_SEC;
+  const beat=floor(age);
+  return beat+S(0,beat===TL.COUNTDOWN_SEC-1 ? .22 : .61,age-beat);
+}
+
+function starCalendar(g,t,cover,light) {
+  const beat = elapsedSectors(t);
+  const count = cover ? 0 : S(TL.COUNT_IN-.55,TL.COUNT_IN,t);
+  const progress = cover ? (t/24)%1 : S(trimIn+.12,13.78,t);
+  const head = t>=TL.COUNT_IN && !cover ? beat/TL.COUNTDOWN_SEC : progress;
+  const tip = zenith+TAU*head;
+  const angleStep=TAU/TL.COUNTDOWN_SEC;
+  if (count>0) {
+    for(let j=0;j<TL.COUNTDOWN_SEC;j++){
+      const a = zenith + j*angleStep;
+      const segment=clamp(beat-j);
+      g.globalAlpha=count*light;
+      goldArc(g,336,6,'#a273373d',a+.014,a+angleStep-.014);
+      if (segment<=.025) continue;
+      const end = a + segment*angleStep - .014;
+      goldArc(g,336,20,'#ff962250',a+.014,end);
+      goldArc(g,336,7,'#ffb938',a+.014,end);
+      goldArc(g,336,3,'#fffada',a+.014,end);
+      north(g,336*cos(a),336*sin(a),14,champagne,count*light);
+    }
+  }
+  g.fillStyle='#fff4c2';
+  for (let j=0;j<days;j++) {
+    const u=j/days, a=zenith+TAU*u;
+    const lit=cover ? .74 : mix(S(u-.018,u,progress),S(u-.012,u,beat/TL.COUNTDOWN_SEC),count);
+    const distance=abs(u-head);
+    const lead=1-S(0,.055,min(distance,1-distance));
+    const pulse=.85+.15*cos(j*3.7+t*3);
+    const size=1.5+1.35*lit+2.15*lead;
+    g.globalAlpha=light*min(1,.12+.79*lit*pulse+.48*lead);
+    g.fillRect(340*cos(a)-size/2,340*sin(a)-size/2,size,size);
+  }
+  for(let i=0;i<12;i++){
+    const a=zenith+TAU*i/12;
+    const active=cover ? .81 : S(i/12-.04,i/12,progress);
+    north(g,362*cos(a),362*sin(a),i%3?8:16,ivory,light*(.23+.7*active),a);
+  }
+  const x=340*cos(tip),y=340*sin(tip);
+  g.globalAlpha=light;
+  glow(g,x,y,65,champagne,.47);
+  north(g,x,y,21,ivory,light);
+  if (!cover && count===0) {
+    g.globalAlpha = light*.95;
+    goldArc(g,340,2.1,'#ffda84',zenith,tip);
+  }
+}
+
+// A breathing corona on each downbeat. Tangential drift bends the streaks
+// into a whirlpool as the last digit is drawn into the central light.
+function corona(g,t,light) {
+  const age=t-TL.COUNT_IN;
+  if(age<0 || dialMotion.matches) return;
+  const [a,b,c,d]=data;
+  const pulse=1-S(.04,.83,age%1);
+  const heat=S(0,4.18,age);
+  const last=S(3.76,4.19,age);
+  const pull=S(4.31,4.8,age);
+  g.save();
+  g.rotate(zenith+.46*pull);
+  const intensity=light*(.35+.55*heat+.1*pulse);
+  const edge = elapsedSectors(t)/TL.COUNTDOWN_SEC;
+  const gauze = g.createRadialGradient(0,0,340,0,0,505+100*pull);
+  gauze.addColorStop(0,'#fff6c9');
+  gauze.addColorStop(.17,'#ffd473');
+  gauze.addColorStop(.64,'#ff91257a');
+  gauze.addColorStop(1,'#ffa33300');
+  g.strokeStyle = gauze;
+  for(let i=0;i<720;i++){
+    const theta=i*TAU/720;
+    const twinkle=.68+.32*sin(t*8+b[i]*16);
+    const beam=1-S(0,.04,abs(i/720-edge));
+    const active=1-S(edge,edge+.016,i/720);
+    const height=(8+(.29+1.21*pulse+heat+last+beam)*(5+38*a[i]**4))*twinkle;
+    const length=height*(1+pull*3.2);
+    const r=346+5*d[i];
+    g.globalAlpha=intensity*(.21+.66*c[i])*twinkle*(.16+.84*active);
+    g.lineWidth=.88+1.08*b[i];
+    g.beginPath();
+    g.moveTo(r*cos(theta),r*sin(theta));
+    g.lineTo((r+length)*cos(theta+.23*pull),(r+length)*sin(theta+.23*pull));
+    g.stroke();
+  }
+  g.restore();
+}
+
+function celestialDial(g,w,t,cover){
+  const dt=t-TL.ZERO;
+  const motion = dialMotion.matches ? 0 : 1;
+  const clock = cover ? 3+(t-3)*motion : 3+(t-trimIn)*motion;
+  const inset=coverLayout(w);
+  const cy=cover ? inset.y : mix(inset.y,417,S(trimIn,trimIn+1.25,t));
+  const pull=cover ? 0 : S(-.64,-.13,dt);
+  const radius = dialRadius(w,t,cover)*(1-.985*pull);
+  const writing = cover ? 0 : gate(t,6.93,8.4,12.88,14.45);
+  const light=cover ? 1 : (1-S(-.29,-.12,dt))*(1-.43*writing);
+  if(light<=0) return;
+  g.save();
+  g.translate(0,cy);
+  g.scale(radius/dialUnit,radius/dialUnit);
+  g.globalCompositeOperation='screen';
+  g.globalAlpha=light;
+  glow(g,0,0,550,champagne,.092,.82);
+  const orbitLight=light*(cover ? 1 : 1-S(13,17,t));
+  if(orbitLight>0) lunarOrbit(g,clock,orbitLight);
+  const count = cover ? 0 : S(TL.COUNT_IN-.55,TL.COUNT_IN,t);
+  g.globalAlpha=light*(1-.42*count);
+  g.drawImage(clockFace(),-480,-480,960,960);
+  orbitDust(g,clock,light);
+  travellingStars(g,clock,light*(1-.8*count));
+  starCalendar(g,cover ? clock : t,cover,light);
+  if(!cover) corona(g,t,light);
+  if (writing>0) {
+    // The written year extends outside the ring on wide screens.
+    g.globalCompositeOperation='source-over';
+    g.globalAlpha=writing;
+    glow(g,0,0,825,[6,9,17],.94,.39);
+  }
+  g.restore();
+}
+
+// The same 365 lights spring back out through the first salvo, breaking
+// formation as air drag slows the grains. The rest of the show is unchanged.
+function dawnRing(w, dt) {
+  if (dt >= .9 || dialMotion.matches) return;
+  const [a,b,c,d] = data;
+  const alpha = gate(dt,0,.082,.3,.9);
+  const expansion = 1-exp(-3.45*dt);
+  const radius = min(w*.78,790)*expansion;
+  const drift = S(.08,.66,dt);
+  for(let i=0;i<days;i++) {
+    const angle = zenith+TAU*i/days+.09*dt;
+    const r = radius*(1+(a[i]-.5)*(.018+.54*drift));
+    const x = r*cos(angle), y = 417+r*sin(angle)+dt*dt*(82+97*c[i]);
+    const size = 1.3+2.6*b[i];
+    const light = alpha*(.36+.87*d[i]);
+    dust(x,y,size+(1+33*drift)*(1-expansion),size,angle,i%7 ? champagne : ivory,light);
+    if (i%5===0) dust(x,y,7*size,4*size,angle,honey,.28*light);
+  }
+}
+
+// The 2026 brush has more flecks than lanternNumber. Keep the same leading
+// samples, so the last frame of the spiral fits the first beat of the 5.
+const countGrains = 9090;
+const sandLight = 0.10;
+const sandEnd = TL.COUNT_IN - 2.24;
+function sandLanding(i) {
+  return sandEnd - 0.56 + 0.36 * data[0][i] + 0.20 * data[5][i];
+}
+function sandSize(b) {
+  return (2.1 + 1.9 * b * b) / sqrt(quality);
+}
+
+// Glyph samples are ordered top to bottom. Divide each row across the
+// two sides of the ring and snap it to one of the 365 calendar stars.
+function sandStar(row, x) {
+  const tick = floor(row * days / 2 + 0.5);
+  return -PI / 2 + (x < 0 ? -tick : tick) * TAU / days;
+}
+
+function gatherGold(w, t) {
+  if (t < sandEnd - 0.56) return;
+  const [a, b, c, d, e, f] = data;
+  const year = shape('2026'), five = shape('5');
+  const dial = dialRadius(w, t);
+  const size = min(562, aspect * 769) * 1.062;
+  const beat = TL.COUNT_IN;
+  for (let i = 0; i < countGrains * quality; i++) {
+    if (t < sandLanding(i)) continue;
+    const source = 3 * floor(b[i] * year.length / 3);
+    const dest = 3 * floor(a[i] * five.length / 3);
+    const start = beat - 2.12 + 0.66 * a[i] + 0.36 * d[i];
+    const pull = S(start, beat, t);
+    const flight = sin(PI * pull);
+    const theta = sandStar(a[i], year[source]) + pull * (1.12 + 0.37 * f[i]);
+    const r = dial * (1 + flight * 0.22 * (e[i] - 0.5));
+    const x = mix(r * cos(theta), size * five[dest], pull);
+    const y = mix(r * sin(theta), size * five[dest + 1], pull);
+    const angle = theta + 2.27;
+    const rad = mix(sandSize(b[i]), (1.96 + 3.68 * b[i] ** 2) / sqrt(quality), pull);
+    const light = (0.45 + 1.22 * c[i]) * (0.72 + 0.28 * sin(6 * (t - TL.LEAD) + 23 * e[i]));
+    const lum = mix(sandLight, light * 0.88, pull) * (1 - 0.48 * flight);
+    let color = i % 3 ? champagne : ivory;
+    if (pull > 0.82) color = i % 4 === 0 ? honey : i % 9 === 0 ? beatInks[0] : ivory;
+    dust(x, 417 + y, rad * (1 + 2.3 * flight), rad, angle, color, lum);
+    if (i % 23 === 0 && pull > 0) {
+      dust(x, 417 + y, rad * 7, rad * 5, 0.17, warm, light * 0.11 * pull);
+    }
+  }
+}
+
+// Colour reaches the horizon one beat at a time. The light folds inward with the dial.
 function midnightSky(w, t, pulse) {
   const left = TL.ZERO - t,
     r = TL.COUNTDOWN_SEC - left;
@@ -3844,7 +4197,7 @@ const nectar = [255, 158, 59],
   fog = [173, 222, 227],
   scarlet = [232, 59, 26];
 function arrive(p) {
-  const [a, b, c, d, e, f, h, j, l] = data,
+  const [a, b, c, d, , f, h, j] = data,
     word = shape('2026');
   const time = p - TL.CUT,
     w = aspect * 1000,
@@ -3854,9 +4207,8 @@ function arrive(p) {
   // Preserve enough space between the grains in a narrow composition.
   const q = (0.96 * sw ** 0.69) / sqrt(quality);
 
-  let pull = S(TL.YEAR_OUT - 0.25, TL.YEAR_OUT + 1.67, p);
-  const after = TL.YEAR_OUT - TL.CUT;
-  if (time > after + 1.24) return;
+  if (nibClock >= sandEnd) return;
+  const dial = nibClock >= 13 ? dialRadius(w, nibClock) : 0;
   const silk = min(1, w / 1420);
   const sweepGold = mix(-1.28, 1.28, S(4.46, 7.68, time));
 
@@ -3901,26 +4253,21 @@ function arrive(p) {
       x += sw * (110 + 73 * b[i]) * u * spin * flake;
       y -= (92 + 112 * f[i]) * u * spin * flake;
     }
-    let sweep = S(
-      after - 0.58 + 0.57 * (1 - u) + 0.27 * j[i],
-      after + 0.42 + 0.61 * u + 0.16 * h[i],
-      time,
-    );
+    // Use the score clock here: preTime accelerates just after the seal lifts.
+    const sweep = dial ? S(13 + 0.50 * (1 - u) + 0.23 * j[i], sandLanding(i), nibClock) : 0;
     if (sweep >= 1) continue;
-    if (sweep > 0) {
-      let over = sin(sweep * PI);
-      const nx = sw * 320 * cos(TAU * a[i]),
-        ny = 417 + sw * 180 * sin(TAU * a[i]);
-      const arc = sw * (242 + 290 * f[i]);
-      x = mix(x, nx, sweep) + arc * over * (0.79 * u - 0.19 + 0.17 * cos(angle));
-      y =
-        mix(y, ny - 416, sweep) +
-        over *
-          (53 * sin(angle) * a[i] -
-            244 * sin(PI * (0.08 + 0.98 * u) + 0.8 * sweep) -
-            84 * sin(sweep * 4.5 + 2.2 * f[i]));
-    }
+    const flight = sin(PI * sweep);
+    let tilt = angle;
     let size = q * (1.7 + 3.36 * j[i] ** 2);
+    if (sweep > 0) {
+      // Peel off clockwise. The two halves settle on their own side of the dial.
+      const arc = sandStar(a[i], fx) - (1 - sweep) * (0.94 + 0.30 * c[i]);
+      const radius = dial * (1 + flight * (f[i] - 0.5) * 0.24);
+      x = mix(x, radius * cos(arc), sweep);
+      y = mix(y, 1 + radius * sin(arc), sweep);
+      tilt = arc + 0.94;
+      size = mix(size, sandSize(b[i]), sweep);
+    }
     const glint = 0.72 + 0.28 * cos(5 * p + 64 * h[i]);
     const glimmer = S(0.28, 0, abs((fx - fy * 0.45) / (502 * sw) - sweepGold));
     const copper = h[i] + 0.19 * sin(0.009 * fy + 1.7 * nibClock) + 0.0031 * fy;
@@ -3930,21 +4277,18 @@ function arrive(p) {
     if (glimmer > 0.54 && i % 3) color = paleGold;
     if (glimmer > 0.07 && i % 251 === 0)
       north(view, x, 416 + y, (6 + 8 * j[i]) * sw, paleGold, glimmer * 0.95, 0.16);
-    let lum =
-      (glint *
-        (0.47 + 1.16 * d[i] + 0.83 * glimmer) *
-        sqrt(ready) *
-        (1 - S(0.54, 1, sweep)) *
-        (0.86 + 0.14 * sin(8 * time + fx * 0.012)) *
-        (1 - 0.46 * pull)) /
-      (1 + 4.1 * sweep);
-    if (sweep > 0.12 && i % 3 === 1) color = i % 2 ? persimmon : apricot;
+    const penLight = glint * (0.47 + 1.16 * d[i] + 0.83 * glimmer) * sqrt(ready) *
+      (0.86 + 0.14 * sin(8 * time + fx * 0.012));
+    // Only the grains used by the countdown remain after touchdown.
+    const held = i < countGrains * quality ? sandLight : 0;
+    const lum = mix(penLight / (1 + 2.1 * flight), held, S(0.63, 1, sweep));
+    if (sweep > 0.12) color = i % 3 ? champagne : ivory;
     dust(
-      x + 1.02 * sin(p + 19 * a[i]),
-      416 + y + cos(p * 0.89 + 19 * h[i]),
-      size * (1 + 3.3 * sweep),
+      x + (1 - sweep) * 1.02 * sin(p + 19 * a[i]),
+      416 + y + (1 - sweep) * cos(p * 0.89 + 19 * h[i]),
+      size * (1 + 2.4 * flight),
       size,
-      sweep > 0 ? -0.41 - 0.75 * sin(u * PI + 4 * sweep) + 0.2 * sin(angle) : angle,
+      tilt,
       color,
       lum,
     );
@@ -4068,6 +4412,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     }
   } else {
     nightShow(w, dt, scene);
+    dawnRing(w, dt);
     if (dt < TL.FIRE.formed + 0.48) smith(dt);
     yearLights(w, t);
     shoreFire(w, dt);
@@ -4093,6 +4438,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.restore();
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
+  if (dt < 0) dialLettering(g, w, t);
   midnightStar(g, w, dt);
   lastDrop(g, w, t);
   finishSilk(g, w, t);
@@ -4168,6 +4514,7 @@ function updateGift() {
     : '';
 }
 updateGift();
+fitHeading();
 const fields = Object.keys(giftLimits);
 const localPage = !/^https?:$/.test(location.protocol);
 const dialog = $('editor');

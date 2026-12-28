@@ -4,7 +4,7 @@ const nectar = [255, 158, 59],
   fog = [173, 222, 227],
   scarlet = [232, 59, 26];
 function arrive(p) {
-  const [a, b, c, d, e, f, h, j, l] = data,
+  const [a, b, c, d, , f, h, j] = data,
     word = shape('2026');
   const time = p - TL.CUT,
     w = aspect * 1000,
@@ -14,9 +14,8 @@ function arrive(p) {
   // Preserve enough space between the grains in a narrow composition.
   const q = (0.96 * sw ** 0.69) / sqrt(quality);
 
-  let pull = S(TL.YEAR_OUT - 0.25, TL.YEAR_OUT + 1.67, p);
-  const after = TL.YEAR_OUT - TL.CUT;
-  if (time > after + 1.24) return;
+  if (nibClock >= sandEnd) return;
+  const dial = nibClock >= 13 ? dialRadius(w, nibClock) : 0;
   const silk = min(1, w / 1420);
   const sweepGold = mix(-1.28, 1.28, S(4.46, 7.68, time));
 
@@ -61,26 +60,21 @@ function arrive(p) {
       x += sw * (110 + 73 * b[i]) * u * spin * flake;
       y -= (92 + 112 * f[i]) * u * spin * flake;
     }
-    let sweep = S(
-      after - 0.58 + 0.57 * (1 - u) + 0.27 * j[i],
-      after + 0.42 + 0.61 * u + 0.16 * h[i],
-      time,
-    );
+    // Use the score clock here: preTime accelerates just after the seal lifts.
+    const sweep = dial ? S(13 + 0.50 * (1 - u) + 0.23 * j[i], sandLanding(i), nibClock) : 0;
     if (sweep >= 1) continue;
-    if (sweep > 0) {
-      let over = sin(sweep * PI);
-      const nx = sw * 320 * cos(TAU * a[i]),
-        ny = 417 + sw * 180 * sin(TAU * a[i]);
-      const arc = sw * (242 + 290 * f[i]);
-      x = mix(x, nx, sweep) + arc * over * (0.79 * u - 0.19 + 0.17 * cos(angle));
-      y =
-        mix(y, ny - 416, sweep) +
-        over *
-          (53 * sin(angle) * a[i] -
-            244 * sin(PI * (0.08 + 0.98 * u) + 0.8 * sweep) -
-            84 * sin(sweep * 4.5 + 2.2 * f[i]));
-    }
+    const flight = sin(PI * sweep);
+    let tilt = angle;
     let size = q * (1.7 + 3.36 * j[i] ** 2);
+    if (sweep > 0) {
+      // Peel off clockwise. The two halves settle on their own side of the dial.
+      const arc = sandStar(a[i], fx) - (1 - sweep) * (0.94 + 0.30 * c[i]);
+      const radius = dial * (1 + flight * (f[i] - 0.5) * 0.24);
+      x = mix(x, radius * cos(arc), sweep);
+      y = mix(y, 1 + radius * sin(arc), sweep);
+      tilt = arc + 0.94;
+      size = mix(size, sandSize(b[i]), sweep);
+    }
     const glint = 0.72 + 0.28 * cos(5 * p + 64 * h[i]);
     const glimmer = S(0.28, 0, abs((fx - fy * 0.45) / (502 * sw) - sweepGold));
     const copper = h[i] + 0.19 * sin(0.009 * fy + 1.7 * nibClock) + 0.0031 * fy;
@@ -90,21 +84,18 @@ function arrive(p) {
     if (glimmer > 0.54 && i % 3) color = paleGold;
     if (glimmer > 0.07 && i % 251 === 0)
       north(view, x, 416 + y, (6 + 8 * j[i]) * sw, paleGold, glimmer * 0.95, 0.16);
-    let lum =
-      (glint *
-        (0.47 + 1.16 * d[i] + 0.83 * glimmer) *
-        sqrt(ready) *
-        (1 - S(0.54, 1, sweep)) *
-        (0.86 + 0.14 * sin(8 * time + fx * 0.012)) *
-        (1 - 0.46 * pull)) /
-      (1 + 4.1 * sweep);
-    if (sweep > 0.12 && i % 3 === 1) color = i % 2 ? persimmon : apricot;
+    const penLight = glint * (0.47 + 1.16 * d[i] + 0.83 * glimmer) * sqrt(ready) *
+      (0.86 + 0.14 * sin(8 * time + fx * 0.012));
+    // Only the grains used by the countdown remain after touchdown.
+    const held = i < countGrains * quality ? sandLight : 0;
+    const lum = mix(penLight / (1 + 2.1 * flight), held, S(0.63, 1, sweep));
+    if (sweep > 0.12) color = i % 3 ? champagne : ivory;
     dust(
-      x + 1.02 * sin(p + 19 * a[i]),
-      416 + y + cos(p * 0.89 + 19 * h[i]),
-      size * (1 + 3.3 * sweep),
+      x + (1 - sweep) * 1.02 * sin(p + 19 * a[i]),
+      416 + y + (1 - sweep) * cos(p * 0.89 + 19 * h[i]),
+      size * (1 + 2.4 * flight),
       size,
-      sweep > 0 ? -0.41 - 0.75 * sin(u * PI + 4 * sweep) + 0.2 * sin(angle) : angle,
+      tilt,
       color,
       lum,
     );
@@ -228,6 +219,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     }
   } else {
     nightShow(w, dt, scene);
+    dawnRing(w, dt);
     if (dt < TL.FIRE.formed + 0.48) smith(dt);
     yearLights(w, t);
     shoreFire(w, dt);
@@ -253,6 +245,7 @@ function frame(t, cover = false, waitPull = 0, still = false) {
     g.restore();
   }
   if (dt >= TL.FIRE.night - 1) glimmerWater(w, dt);
+  if (dt < 0) dialLettering(g, w, t);
   midnightStar(g, w, dt);
   lastDrop(g, w, t);
   finishSilk(g, w, t);

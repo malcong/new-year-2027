@@ -62,6 +62,7 @@ function updateGift() {
     : '';
 }
 updateGift();
+fitHeading();
 const fields = Object.keys(giftLimits);
 const localPage = !/^https?:$/.test(location.protocol);
 const dialog = $('editor');
