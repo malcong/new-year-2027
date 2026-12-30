@@ -66,9 +66,8 @@ function starCloud(layer) {
   }
   return plate;
 }
-function prepareSky() {
-  if (galaxy) return;
-  const field = sheet(1640, 940), g = field.getContext('2d'), random = rng(1173);
+function starField(random) {
+  const field = sheet(1640, 940), g = field.getContext('2d');
   g.fillStyle = grad(g, 0, 940, ['#060c21', '#091729', '#091b30', '#060d24', '#030819']);
   g.fillRect(0, 0, field.width, field.height);
   glow(g, 390, 518, 770, [20, 76, 109], 0.39, 0.72);
@@ -102,6 +101,14 @@ function prepareSky() {
     if (v > 0.982) glow(g, x, y, r * 6, c, 0.23);
     oval(g, x, y, r, r, tint(c, 0.1 + 0.71 * v ** 4));
   }
+  return field;
+}
+function prepareSky() {
+  if (galaxy) return;
+  const random = rng(1173);
+  const field = plates.field || starField(random);
+  // Preserve the seeded particle positions after skipping field generation.
+  if (plates.field) for (let i = 0; i < 820 * 470 + 5700 * 3; i++) random();
   // Precompute the distribution rather than rerolling particles between frames.
   const count = 22500, samples = new Float32Array(count * 6);
   const [, size, light, halo] = data;
@@ -120,7 +127,7 @@ function prepareSky() {
   }
   const folds = new Float32Array(2800);
   for (let i = 0; i < folds.length; ++i) folds[i] = armPhase(0.17 + 0.72 * data[0][i + 36000]);
-  galaxy = { field, samples, count, folds, gas: [starCloud(0), starCloud(1)] };
+  galaxy = { field, samples, count, folds, gas: [plates.gas0 || starCloud(0), plates.gas1 || starCloud(1)] };
 }
 const mistBlue = [82, 201, 239], ashRose = [255, 103, 79];
 function galaxyCenter(w, t) {

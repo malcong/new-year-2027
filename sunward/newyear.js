@@ -127,6 +127,7 @@ function shoreFire(w, dt) {
 // twice, bending the upper and lower folds with different travelling waves.
 let pigment;
 function winterSky() {
+  if (plates.dusk) return plates.dusk;
   if (pigment) return pigment;
   const p = sheet(1024, 230), ctx = p.getContext('2d');
   const image = ctx.createImageData(p.width, p.height);

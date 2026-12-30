@@ -577,15 +577,23 @@ document.addEventListener('visibilitychange', () => {
     if (playing && !synced) pause();
   } else if (playing || mode === 'waiting') keepScreen();
 });
-window.addEventListener('resize', () => {
-  fit();
-  dirty = true;
-});
+// CSS fills intermediate sizes. Commit the final buffer and redraw in
+// the same frame so a resize cannot leave a cleared canvas on screen.
+let resizeDue = 0;
+function queueFit() {
+  resizeDue = performance.now() + 135;
+}
+window.addEventListener('resize', queueFit);
+document.addEventListener('fullscreenchange', queueFit);
+document.addEventListener('webkitfullscreenchange', queueFit);
 let slow = 0,
   drawMs = 0;
-function prepareLetters() {
+async function prepareLetters() {
   penTimes(shape('2026'));
-  for (let n = TL.COUNTDOWN_SEC; n > 0; --n) shape(String(n));
+  for (let n = TL.COUNTDOWN_SEC; n > 0; --n) {
+    await painted();
+    shape(String(n));
+  }
 }
 function initialQuality() {
   if (tier === 'eco') return 0.36;
@@ -635,6 +643,11 @@ function tick(now) {
     }
   }
   if (document.hidden || document.querySelector('dialog[open]')) return;
+  if (resizeDue && now >= resizeDue) {
+    resizeDue = 0;
+    fit();
+    dirty = true;
+  }
   if (mode === 'end') {
     if (tier === 'auto' && quality >= 0.54 && quality < 0.64) {
       quality = 0.67;
@@ -671,7 +684,7 @@ function tick(now) {
     (t > TL.LEAD + TL.LEAP[0] - 0.32 && t < TL.COUNT_IN)
   );
   if (
-    !tracking &&
+    !resizeDue && !tracking &&
     tier === 'auto' &&
     slow >= 6 &&
     quality > floorQuality + 0.01 &&
@@ -699,7 +712,7 @@ $('quality').onchange = (e) => {
 };
 // Paint the cover star before preparing the procedural textures.
 const painted = () => new Promise(resolve => requestAnimationFrame(resolve));
-ready
+Promise.all([ready.catch(() => {}), platesReady])
   .catch(() => {})
   .then(painted)
   .then(painted)
@@ -708,21 +721,29 @@ ready
     fit();
     // Build both acts before unlocking the clock, so drawing the first
     // frame at the transition cannot stall playback on software devices.
-    landscape(aspect * 1000);
+    prepareSky();
+    frame(coverTime, true);
+    document.body.className = 'preview';
     await painted();
+    landscape(aspect * 1000);
     warmPigment();
+    await painted();
     prepareGreeting();
     prepareRevels();
+    await painted();
     makeSeaMaps();
+    await painted();
     winterSky();
     for (let depth = 0; depth < 3; ++depth) skyImage(aspect * 1000, depth);
     await painted();
     warmSurface();
-    prepareLetters();
+    await prepareLetters();
+    await painted();
+    if (resizeDue) fit();
     watercourse(aspect * 1000);
     loaded = true;
     controls();
-    frame(coverTime, true);
+    if (resizeDue) frame(coverTime, true);
     document.body.className = 'loaded';
     requestAnimationFrame(tick);
   })

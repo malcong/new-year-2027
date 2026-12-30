@@ -52,7 +52,16 @@ let quality = 1,
   tier = 'auto',
   aspect = 1,
   scale = 1;
+// Missing WebP support falls back to the original procedural generators.
+const plates = {};
+const platesReady = Promise.all(Array.from(document.querySelectorAll('[data-plate]'), async image => {
+  try {
+    if (image.decode) await image.decode();
+    if (image.naturalWidth) plates[image.dataset.plate] = image;
+  } catch {}
+}));
 function fit() {
+  if (!innerWidth || !innerHeight) return;
   const budget = quality < 0.38 ? 237000 : quality < 0.54 ? 350000 : quality < 0.74 ? 742000 : 1990000;
   const ratio = min(
     devicePixelRatio || 1,
@@ -150,14 +159,18 @@ function random() {
   return (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 const N = 70000,
-  data = Array.from({ length: 9 }, () => Float32Array.from({ length: N }, random));
+  data = Array.from({ length: 9 }, () => {
+    const row = new Float32Array(N);
+    for (let i = 0; i < N; ++i) row[i] = random();
+    return row;
+  });
 const glyphs = new Map();
 function shape(word) {
   if (glyphs.has(word)) return glyphs.get(word);
   let b = document.createElement('canvas');
   b.width = 1420;
   b.height = 560;
-  let c = b.getContext('2d');
+  let c = b.getContext('2d', { willReadFrequently: true });
   if (/^[1-5]$/.test(word)) paintCountGlyph(c, word);
   else {
     c.font = '514px DateFace,serif';

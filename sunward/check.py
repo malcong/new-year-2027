@@ -27,6 +27,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert html.count('<audio ') == 1 and 'data:audio/mpeg;base64,' + mix in html
     page.set_content(html)
     page.wait_for_selector('.loaded main')
+    assert page.evaluate("plates.wide0 === painting.layers[0] && galaxy.field === plates.field && !!plates.field")
+    page.evaluate("window.firstPainting = painting")
+    for height in (585,610,635,560):
+        page.set_viewport_size({"width":1000, "height":height})
+    page.wait_for_function("!resizeDue && aspect===1000/560")
+    assert page.evaluate("firstPainting===painting && screenCanvas.width>0")
     assert page.evaluate('TL.DURATION===41 && TL.COUNT_IN===17 && TL.ZERO===22 && !gift')
     assert page.evaluate("TL.SURFACE.jump===2.44 && TL.SURFACE.fall===5.63 && TL.MUSIC_OFFSET===0")
     assert not page.locator('input[type="file"]').count()

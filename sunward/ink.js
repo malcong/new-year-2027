@@ -54,7 +54,11 @@ function pine(g, x, y, size, r, col) {
 }
 let painting = null;
 function landscape(w) {
-  if (painting && abs(painting.w - w) < 4) return painting;
+  // sky() projects all three independent plates into the current viewport.
+  const key = w < 950 ? 'tall' : 'wide';
+  if (painting && painting.key === key) return painting;
+  const layers = [0, 1, 2].map(i => plates[key + i]);
+  if (layers.every(Boolean)) return painting = { key, layers, preview: [] };
   const r = rng(427),
     ss = min(1.52, 3160 / w),
     C = sheet(w * ss, 750 * ss);
@@ -226,7 +230,7 @@ function landscape(w) {
     }
     g.restore();
   }
-  painting = { w, layers: [C, ...ranges], preview: [] };
+  painting = { key, layers: [C, ...ranges], preview: [] };
   return painting;
 }
 function skyImage(w, depth) {

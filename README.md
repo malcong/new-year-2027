@@ -53,6 +53,8 @@
 
 ## 本地构建与验证
 
+静态星云、山水和水纹由原有绘制函数生成，缓存于 `sunward/src/paint`，构建时内嵌进 HTML。修改这些纹理的生成算法后，先运行 `python3 sunward/bake.py`（需要 Playwright 和 Chromium），然后再构建。尺寸连续变化时先按窗口缩放画面，待尺寸稳定 135 毫秒后在同一帧调整缓冲区并重绘。
+
 从仓库根目录运行以下命令。构建只使用 Python 标准库，生成的 `docs/index.html` 包含字体许可。自检需要 Playwright 和 Chromium。可选的 MP4 渲染还需要支持 libx264 的 FFmpeg。
 
 ```sh

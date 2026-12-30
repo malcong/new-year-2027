@@ -241,6 +241,16 @@ function warmPigment() {
 function stain(g, x, y, w, h, angle, ink, alpha, time, n) {
   let key = ink.join() + n,
     stamp = pools.get(key);
+  if (!stamp && plates['mist' + n]) {
+    // Only the alpha field depends on the noise seed. Tint each stamp once.
+    stamp = sheet(450, 262);
+    const ctx = stamp.getContext('2d');
+    ctx.drawImage(plates['mist' + n], 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = tint(ink);
+    ctx.fillRect(0, 0, stamp.width, stamp.height);
+    pools.set(key, stamp);
+  }
   if (!stamp) {
     const W = 450,
       H = 262;

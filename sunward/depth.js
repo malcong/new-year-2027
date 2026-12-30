@@ -4,6 +4,7 @@ const seaGlass = [166, 243, 241],
 let seaMaps;
 function makeSeaMaps() {
   if (seaMaps) return seaMaps;
+  if (plates.water) return seaMaps = { surface: plates.water };
   const n = 640,
     surface = sheet(n, n);
   const a = surface.getContext('2d');
