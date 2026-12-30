@@ -443,6 +443,14 @@ button:disabled{opacity:.34;cursor:default}
 @media(max-width:475px) and (min-aspect-ratio:1/1){#actions{bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))}}
 #bar{padding-left:calc(var(--full-left) + clamp(44px,3.5vw,66px) + 10px);padding-bottom:max(12px,3.2vh,env(safe-area-inset-bottom))}
 @media(max-width:360px){#stamp{display:none}}
+#dual,#solo{padding:0 1em;font-size:clamp(14px,1.1vw,20px);letter-spacing:.08em;color:#ffe5ba}
+#pair{text-align:center}
+#pair select{padding:.38em .8em;background:#07162a;color:#ffe5ba;border:1px solid #ffe5ba66;border-radius:12px;font:20px system-ui;font-variant-numeric:tabular-nums;margin-left:.6em}
+#pairRoles{display:flex;gap:12px;margin-top:20px}
+#pairRoles button{flex:1;min-width:0;padding:0;font-size:clamp(13px,3.6vw,16px)}
+#cancelPair{margin-top:12px;padding:.7em 2em}
+#together{pointer-events:auto;margin-right:.5em}
+@media(max-width:670px),(max-height:460px){#dual span{display:none}#dual{width:44px;padding:0}#together,#return{min-width:0;padding:0 .85em;font-size:14px}}
 </style>
 <body>
 <main>
@@ -465,7 +473,7 @@ button:disabled{opacity:.34;cursor:default}
 <div id="remain"></div><p id="syncHint">距 2027 年 1 月 1 日零点</p></div>
 <div id="waitBase"><div id="wishText">轻触夜空，寄放一个 2027 的心愿</div>
 <p id="syncInfo"></p>
-<button id="return" class="pill">返回封面</button></div>
+<button id="together" class="pill gold" hidden>两屏立即播放</button><button id="return" class="pill">返回封面</button></div>
 </div>
 <div id="bar" hidden>
 <button id="home" aria-label="返回封面"><svg viewBox="0 0 24 24"><path d="M9 5 2 12l7 7M2 12h20"/></svg></button>
@@ -478,9 +486,21 @@ button:disabled{opacity:.34;cursor:default}
 <button class="ghost" id="replay" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.25 8.25 0 1 1 0 5"/></svg>再看一次</button>
 <div id="notice" role="status" hidden></div>
 <div id="tools">
+<button id="dual" aria-label="双屏同播" hidden><svg viewBox="0 0 26 24"><rect x="1" y="4" width="15" height="11" rx="2"/><rect x="10" y="9" width="15" height="11" rx="2"/></svg><span>双屏同播</span></button>
+<button id="solo" hidden>本屏独立播放</button>
 <button class="round" id="sound" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8.6a5 5 0 0 1 0 6.8M19 5.6a9 9 0 0 1 0 12.8"/></svg></button>
 <button class="round" id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path id="corners" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
 </div>
+<dialog id="pair" aria-labelledby="pairTitle">
+<div class="dialogBody">
+<h2 id="pairTitle">双屏同播</h2>
+<p>停车后，两屏打开同一链接，选相同的起播时间。<br>一屏选有声，另一屏选静音。请保持两屏在前台。</p>
+<label>本地时间<select id="slot"></select></label>
+<div id="pairRoles"><button class="pill gold" id="audible">有声起播</button><button class="pill" id="silent">静音起播</button></div>
+<p id="pairTip" role="status">两屏按各自系统时钟播放，请确认时间一致。</p>
+<button class="ghost" id="cancelPair">取消</button>
+</div>
+</dialog>
 <dialog id="editor" aria-labelledby="editTitle">
 <div class="dialogBody">
 <button id="close" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3 3 17"/></svg></button>
@@ -5739,7 +5759,8 @@ const main = document.querySelector('main'),
   music = $('score'),
   range = $('progress');
 const zero = new Date(2027, 0, 1, 0, 0, 0).getTime();
-const clockTime = () => TL.ZERO + (Date.now() - zero) * 0.001;
+let dualAt = 0;
+const clockTime = () => dualAt ? (Date.now() - dualAt) * 0.001 : TL.ZERO + (Date.now() - zero) * 0.001;
 let mode = 'poster',
   synced = false,
   t = 0,
@@ -5808,6 +5829,9 @@ function clockBar() {
   $('stamp').textContent = timeText(t) + ' / ' + timeText(TL.DURATION);
 }
 function controls() {
+  $('dual').hidden = mode !== 'poster';
+  $('solo').hidden = !dualAt || mode !== 'movie';
+  $('syncTag').textContent = dualAt ? '定时同播' : '跨年同步中';
   $('quality').hidden = mode !== 'poster';
   $('cover').hidden = mode !== 'poster';
   $('waiting').hidden = mode !== 'waiting';
@@ -5843,6 +5867,7 @@ function audioStart() {
     });
 }
 function home() {
+  leavePair();
   dirty = true;
   mode = 'poster';
   witness = false;
@@ -5895,7 +5920,8 @@ function togglePlay() {
   }
 }
 function end() {
-  witness = synced && crossed;
+  witness = synced && !dualAt && crossed;
+  leavePair();
   endStart = performance.now();
   playing = false;
   synced = false;
@@ -5910,14 +5936,14 @@ function waitClock() {
   const f = clockTime();
   if (f >= TL.DURATION) {
     home();
-    notice('2027 年已到，点「开始播放」重温跨年');
+    notice('本次播放已结束，请重新开始');
     return;
   }
   if (f >= 0) {
     play(f, true);
     return;
   }
-  const left = Math.ceil(TL.ZERO - f);
+  const left = Math.ceil((dualAt ? 0 : TL.ZERO) - f);
   if (left === waitSecond) return;
   waitSecond = left;
   let two = (n) => String(n).padStart(2, '0');
@@ -5935,6 +5961,9 @@ $('sync').onclick = () => {
     notice('2027 年已到，点「开始播放」重温跨年');
     return;
   }
+  beginWait();
+};
+function beginWait() {
   mode = 'waiting';
   waitSecond = -1;
   keepScreen();
@@ -5949,9 +5978,25 @@ $('sync').onclick = () => {
     music.muted = before;
     if (p) p.catch(() => {});
   }
+  firstFullscreen();
   waitClock();
-};
-$('start').onclick = $('replay').onclick = () => play();
+}
+// Use the original gesture for both media and fullscreen. Neither promise
+// should delay the other, and a manual exit must survive replay.
+let firstStart = true;
+function startMovie() {
+  if (!loaded) return;
+  play();
+  firstFullscreen();
+}
+function firstFullscreen() {
+  if (firstStart) {
+    firstStart = false;
+    setFullscreen(true, true);
+  }
+}
+$('start').onclick = startMovie;
+$('replay').onclick = () => play();
 $('pause').onclick = togglePlay;
 $('home').onclick = $('return').onclick = home;
 $('sound').onclick = () => {
@@ -5966,7 +6011,7 @@ function updateFilmLabel() {
     ? '新年快乐，双击退出全屏' : '愿你一路有光，跨年短片');
 }
 let fullscreenBusy = false;
-async function setFullscreen(enter) {
+async function setFullscreen(enter, automatic = false) {
   if (fullscreenBusy || enter === isFullscreen()) return;
   fullscreenBusy = true;
   try {
@@ -5977,10 +6022,10 @@ async function setFullscreen(enter) {
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     }
   } catch {
-    notice('此浏览器暂不支持全屏');
+    if (!automatic) notice('此浏览器暂不支持全屏');
   } finally {
     fullscreenBusy = false;
-    reveal();
+    if (!automatic) reveal();
   }
 }
 $('full').onclick = () => setFullscreen(!isFullscreen());
@@ -6046,7 +6091,8 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'poster') startMovie();
+    else if (mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -6100,7 +6146,7 @@ function tick(now) {
       t = max(t, wall + correction);
       epoch = instant - t * 1000;
     } else t = wall;
-    if (synced) {
+    if (synced && !dualAt) {
       let ms = Date.now();
       if (!document.hidden && prevSync !== null && prevSync < zero && ms >= zero && ms - prevSync < 1800)
         crossed = true;
@@ -6215,6 +6261,116 @@ ready
     console.error(err);
     document.body.innerHTML = '<p>加载失败，请用新版浏览器重新打开文件。</p>';
   });
+
+// A common wall-clock slot works even in separate browser profiles. The
+// optional channel only accelerates a slot already selected on both screens.
+const waitLabels = [document.querySelector('#waitCenter h2'), $('syncHint'), $('syncInfo')];
+const midnightLabels = waitLabels.map(el => el.textContent);
+let pairChannel = null, pairTimer, beforePairMuted, quietScreen;
+const slotLabel = ms => new Date(ms).toTimeString().slice(0, 8);
+
+$('dual').onclick = () => {
+  const slot = $('slot');
+  slot.length = 0;
+  const first = Math.ceil((Date.now() + 5000) / 15000) * 15000;
+  for (let i = 0; i < 6; i++) {
+    const at = first + i * 15000;
+    slot.add(new Option(slotLabel(at), String(at)));
+  }
+  slot.selectedIndex = 1;
+  popup($('pair'));
+};
+$('cancelPair').onclick = () => dismiss($('pair'));
+$('slot').onchange = () => {
+  $('pairTip').textContent = '两屏按各自系统时钟播放，请确认时间一致。';
+};
+
+function closeChannel() {
+  clearInterval(pairTimer);
+  if (pairChannel) pairChannel.close();
+  pairChannel = null;
+  $('together').hidden = true;
+}
+function leavePair() {
+  if (!dualAt) return;
+  closeChannel();
+  dualAt = 0;
+  waitLabels.forEach((el, i) => el.textContent = midnightLabels[i]);
+  music.muted = beforePairMuted;
+  volume();
+}
+function connectSlot() {
+  try {
+    pairChannel = new BroadcastChannel('sunward:' + location.pathname + ':' + dualAt);
+  } catch { return; }
+  const channel = pairChannel;
+  let lastPeer = 0;
+  function accelerate(at) {
+    dualAt = at;
+    waitSecond = -1;
+    waitLabels[1].textContent = '即将同步播放';
+    closeChannel();
+  }
+  function launch() {
+    if (dualAt - Date.now() < 1500 || Date.now() - lastPeer > 2600) return;
+    if (quietScreen) channel.postMessage({ quietScreen, request: true });
+    else {
+      const at = Date.now() + 1200;
+      channel.postMessage({ quietScreen, at });
+      accelerate(at);
+    }
+  }
+  $('together').onclick = launch;
+  channel.onmessage = ({ data }) => {
+    if (pairChannel !== channel || mode !== 'waiting' || !data || data.quietScreen !== !quietScreen) return;
+    lastPeer = Date.now();
+    if (quietScreen && Number.isSafeInteger(data.at) && Math.abs(data.at - lastPeer) < 1500 && data.at < dualAt)
+      accelerate(data.at);
+    else if (!quietScreen && data.request) launch();
+  };
+  function heartbeat() {
+    if (mode !== 'waiting') return closeChannel();
+    $('together').hidden = Date.now() - lastPeer > 2600 || dualAt - Date.now() < 1500;
+    channel.postMessage({ quietScreen });
+  }
+  heartbeat();
+  pairTimer = setInterval(heartbeat, 650);
+}
+
+function armPair(quiet) {
+  const at = Number($('slot').value);
+  if (at <= Date.now()) {
+    $('pairTip').textContent = '这个时间已过，请选择稍晚的时间。';
+    if (Number($('slot').lastElementChild.value) <= Date.now()) {
+      dismiss($('pair'));
+      $('dual').click();
+    }
+    return;
+  }
+  dismiss($('pair'));
+  dualAt = at;
+  beforePairMuted = music.muted;
+  music.muted = quietScreen = quiet;
+  volume();
+  waitLabels[0].textContent = '双屏同播 · ' + (quiet ? '本屏静音' : '本屏有声');
+  waitLabels[1].textContent = slotLabel(at) + ' 起播';
+  waitLabels[2].textContent = '请在另一屏选择相同时间，保持两个页面在前台';
+  beginWait();
+  connectSlot();
+}
+$('audible').onclick = () => armPair(false);
+$('silent').onclick = () => armPair(true);
+$('solo').onclick = () => {
+  if (!dualAt || mode !== 'movie') return;
+  const muted = music.muted;
+  leavePair();
+  music.muted = muted;
+  volume();
+  synced = false;
+  epoch = performance.now() - t * 1000;
+  controls();
+  reveal();
+};
 
 // Touch feedback runs independently of the film clock, including while paused.
 (() => {

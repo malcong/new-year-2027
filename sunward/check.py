@@ -216,20 +216,16 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
                     document.elementFromPoint(f.left+f.width/2,f.top+f.height/2));
         }""")
 
-    def enter_full():
-        page.click('#full')
-        page.wait_for_function("!!document.fullscreenElement && $('full').getAttribute('aria-label')==='退出全屏'")
-
     def verify_exit():
         page.wait_for_function("!document.fullscreenElement && $('full').getAttribute('aria-label')==='全屏'")
         assert page.evaluate("mode==='end' && !playing && !document.querySelector('dialog[open]')")
         clean_end()
 
     check_tools()
-    enter_full()
     tap_wave(230, 253)
     page.click('#start')
     page.wait_for_function("playing && mode==='movie'")
+    page.wait_for_function("!!document.fullscreenElement && !music.paused")
     tap_wave(450, 185)
     assert page.evaluate("playing && !main.classList.contains('hide')")
     page.click('#pause')
@@ -265,6 +261,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     clean_end()
     page.click('#replay')
     page.wait_for_function("mode==='movie' && playing && t<3")
+    assert not page.evaluate('isFullscreen()')
     page.keyboard.press('Escape')
     page.wait_for_selector('#customize')
     page.click('#customize')
@@ -298,12 +295,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     clean_end()
     tap_wave(215, 374, touch=True)
     assert not page.locator('dialog[open]').count()
-    enter_full()
+    assert page.evaluate("!!document.fullscreenElement")
     page.touchscreen.tap(180,318)
     page.touchscreen.tap(185,323)
     verify_exit()
     assert page.evaluate("witness")
-    assert page.locator('dialog').count()==1 and page.locator('dialog#editor').count()==1
+    assert page.locator('dialog').count()==2 and page.locator('dialog#editor').count()==1
     clean_end()
     assert page.locator('#endSeal').is_visible()
     assert not requests, requests

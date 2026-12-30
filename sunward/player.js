@@ -228,7 +228,8 @@ const main = document.querySelector('main'),
   music = $('score'),
   range = $('progress');
 const zero = new Date(2027, 0, 1, 0, 0, 0).getTime();
-const clockTime = () => TL.ZERO + (Date.now() - zero) * 0.001;
+let dualAt = 0;
+const clockTime = () => dualAt ? (Date.now() - dualAt) * 0.001 : TL.ZERO + (Date.now() - zero) * 0.001;
 let mode = 'poster',
   synced = false,
   t = 0,
@@ -297,6 +298,9 @@ function clockBar() {
   $('stamp').textContent = timeText(t) + ' / ' + timeText(TL.DURATION);
 }
 function controls() {
+  $('dual').hidden = mode !== 'poster';
+  $('solo').hidden = !dualAt || mode !== 'movie';
+  $('syncTag').textContent = dualAt ? '定时同播' : '跨年同步中';
   $('quality').hidden = mode !== 'poster';
   $('cover').hidden = mode !== 'poster';
   $('waiting').hidden = mode !== 'waiting';
@@ -332,6 +336,7 @@ function audioStart() {
     });
 }
 function home() {
+  leavePair();
   dirty = true;
   mode = 'poster';
   witness = false;
@@ -384,7 +389,8 @@ function togglePlay() {
   }
 }
 function end() {
-  witness = synced && crossed;
+  witness = synced && !dualAt && crossed;
+  leavePair();
   endStart = performance.now();
   playing = false;
   synced = false;
@@ -399,14 +405,14 @@ function waitClock() {
   const f = clockTime();
   if (f >= TL.DURATION) {
     home();
-    notice('2027 年已到，点「开始播放」重温跨年');
+    notice('本次播放已结束，请重新开始');
     return;
   }
   if (f >= 0) {
     play(f, true);
     return;
   }
-  const left = Math.ceil(TL.ZERO - f);
+  const left = Math.ceil((dualAt ? 0 : TL.ZERO) - f);
   if (left === waitSecond) return;
   waitSecond = left;
   let two = (n) => String(n).padStart(2, '0');
@@ -424,6 +430,9 @@ $('sync').onclick = () => {
     notice('2027 年已到，点「开始播放」重温跨年');
     return;
   }
+  beginWait();
+};
+function beginWait() {
   mode = 'waiting';
   waitSecond = -1;
   keepScreen();
@@ -438,9 +447,25 @@ $('sync').onclick = () => {
     music.muted = before;
     if (p) p.catch(() => {});
   }
+  firstFullscreen();
   waitClock();
-};
-$('start').onclick = $('replay').onclick = () => play();
+}
+// Use the original gesture for both media and fullscreen. Neither promise
+// should delay the other, and a manual exit must survive replay.
+let firstStart = true;
+function startMovie() {
+  if (!loaded) return;
+  play();
+  firstFullscreen();
+}
+function firstFullscreen() {
+  if (firstStart) {
+    firstStart = false;
+    setFullscreen(true, true);
+  }
+}
+$('start').onclick = startMovie;
+$('replay').onclick = () => play();
 $('pause').onclick = togglePlay;
 $('home').onclick = $('return').onclick = home;
 $('sound').onclick = () => {
@@ -455,7 +480,7 @@ function updateFilmLabel() {
     ? '新年快乐，双击退出全屏' : '愿你一路有光，跨年短片');
 }
 let fullscreenBusy = false;
-async function setFullscreen(enter) {
+async function setFullscreen(enter, automatic = false) {
   if (fullscreenBusy || enter === isFullscreen()) return;
   fullscreenBusy = true;
   try {
@@ -466,10 +491,10 @@ async function setFullscreen(enter) {
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     }
   } catch {
-    notice('此浏览器暂不支持全屏');
+    if (!automatic) notice('此浏览器暂不支持全屏');
   } finally {
     fullscreenBusy = false;
-    reveal();
+    if (!automatic) reveal();
   }
 }
 $('full').onclick = () => setFullscreen(!isFullscreen());
@@ -535,7 +560,8 @@ window.addEventListener('keydown', (e) => {
     )
       return;
     e.preventDefault();
-    if (mode === 'poster' || mode === 'end') play();
+    if (mode === 'poster') startMovie();
+    else if (mode === 'end') play();
     else togglePlay();
   }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -589,7 +615,7 @@ function tick(now) {
       t = max(t, wall + correction);
       epoch = instant - t * 1000;
     } else t = wall;
-    if (synced) {
+    if (synced && !dualAt) {
       let ms = Date.now();
       if (!document.hidden && prevSync !== null && prevSync < zero && ms >= zero && ms - prevSync < 1800)
         crossed = true;
